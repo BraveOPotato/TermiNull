@@ -86,7 +86,7 @@ export function parseQuickConnect (input: string): Partial<Bookmark> & Record<st
   if (pm) {
     proto = pm[1].toLowerCase()
     rest = s.slice(pm[0].length)
-  } else if (!/^[\w.-]+(?::[^@]+)?@[\w.-]+/.test(s) && !/^[\w.-]+(?::.*)?:\d+$/.test(s) && !/^[\w.-]+$/.test(s) && !/^\[[\da-f:.]+\](?::\d+)?$/i.test(s)) {
+  } else if (!/^[\w.-]+(?::[^@]+)?@[\w.-]+/.test(s) && !/^[\w.-]+(?::.*)?:\d+$/.test(s) && !/^[\w.-]+$/.test(s) && !/^(?:[\w.-]+(?::[^@]+)?@)?\[[\da-f:.]+\](?::\d+)?$/i.test(s)) {
     return null
   }
   let query = ''
@@ -108,7 +108,7 @@ export function parseQuickConnect (input: string): Partial<Bookmark> & Record<st
     pass = c < 0 ? '' : auth.slice(c + 1)
     host = rest.slice(at + 1)
     const hc = host.lastIndexOf(':')
-    if (hc >= 0) [host, port] = [host.slice(0, hc), host.slice(hc + 1)]
+      if (hc > host.lastIndexOf(']')) [host, port] = [host.slice(0, hc), host.slice(hc + 1)]
   } else {
     // ponytail: electerm's spice `password:host:port` form waits for the spice client
     const m = /^(.*):(\d+)$/.exec(rest)

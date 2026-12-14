@@ -6,6 +6,7 @@ import { LinkOutlined } from '@ant-design/icons'
 import { t } from '../../common/i18n'
 import { parseQuickConnect } from '../../common/quick-connect'
 import { openQuickConnectEvent } from '../../common/shortcuts'
+import { useStore } from '../../store'
 import { addTab } from '../../store/tabs'
 
 /** one example per scheme parseQuickConnect accepts */
@@ -20,21 +21,24 @@ export function QuickConnectInput ({ active, onDone }: { active: boolean, onDone
   const input = useRef<InputRef>(null)
   const inputId = useId()
   const formatId = useId()
-  const [v, setV] = useState('')
+  const template = useStore(s => s.config.quickConnectTemplate)
+  const [draft, setDraft] = useState<string | null>(null)
   const [bad, setBad] = useState(false)
   // protocol picker: fills in that protocol's address template
   const [proto, setProto] = useState('SSH')
   const example = formats.find(f => f[0] === proto)?.[1]
+  const address = draft ?? (proto === 'SSH' && typeof template === 'string' ? template.trim() : '')
   // Focus after the opening animation, including when cached content reopens.
-  useEffect(() => { if (active) input.current?.focus() }, [active])
+  useEffect(() => { if (active) input.current?.focus({ cursor: 'end' }) }, [active])
   const scheme = (x: string) => /^[a-z]+:\/\//i.exec(x)?.[0].toLowerCase()
   const go = () => {
     // a bare address uses the protocol picked in the selector
-    const pre = !scheme(v.trim()) && example ? scheme(example)! : ''
-    const b = parseQuickConnect(pre + v.trim())
+    const value = address.trim()
+    const pre = !scheme(value) && example ? scheme(example)! : ''
+    const b = parseQuickConnect(pre + value)
     if (!b) { input.current?.focus(); return setBad(true) }
     addTab({ ...b, enableSftp: true, useSshAgent: true })
-    setV('')
+    setDraft(null)
     onDone?.()
   }
   return (
@@ -48,21 +52,21 @@ export function QuickConnectInput ({ active, onDone }: { active: boolean, onDone
           onChange={p => {
             setProto(p); setBad(false)
             const x = formats.find(f => f[0] === p)?.[1]
-            setV(x ? x.replace(/[^/]*$/, '') : '')
-            setTimeout(() => input.current?.focus())
+              setDraft(x ? x.replace(/[^/]*$/, '') : null)
+              setTimeout(() => input.current?.focus({ cursor: 'end' }))
           }}
         />
         <Input
           id={inputId}
           ref={input}
           className='quick-connect-input'
-          value={v}
+          value={address}
           placeholder={example || 'user@host'}
           aria-describedby={formatId}
           status={bad ? 'error' : undefined}
           onChange={e => {
             const x = e.target.value
-            setV(x); setBad(false)
+            setDraft(x); setBad(false)
             // a typed/pasted scheme moves the selector with it
             const s = scheme(x)
             if (s) setProto(s === 'ssh://' ? 'SSH' : formats.find(f => scheme(f[1]) === s || (f[0] === 'Web' && s === 'http://'))?.[0] || proto)

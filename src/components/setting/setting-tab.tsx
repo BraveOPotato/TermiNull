@@ -85,6 +85,7 @@ const common: Group[] = [
   {
     title: 'sessions',
     rows: [
+      { key: 'quickConnectTemplate', placeholder: 'myUser@', extra: 'Prefills the SSH address in Quick Connect. Leave blank to start with an empty address.' },
       { key: 'enableGlobalProxy', label: `${t('global')} ${t('proxy')}` },
       { key: 'proxy', placeholder: 'socks5://127.0.0.1:1080' },
       { key: 'sshReadyTimeout', label: 'timeoutDesc', min: 100, step: 200 },

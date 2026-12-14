@@ -44,6 +44,7 @@ export default {
   screenReaderMode: false,
   enableGlobalProxy: false,
   proxy: '',
+  quickConnectTemplate: '',
   confirmBeforeExit: false,
   initDefaultTabOnStart: true,
   restoreSessionOnStart: false,

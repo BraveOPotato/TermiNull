@@ -31,6 +31,7 @@ const extra: Record<string, string> = {
   terminalInfo: 'Terminal info',
   quickConnectHelp: 'Also ftp://, serial:// and http(s):// URLs',
   quickConnectInvalid: 'Use user@host[:port] or a protocol URL',
+  quickConnectTemplate: 'Quick Connect template',
   showParentFolders: 'Show parent folders',
   reconnectTo: 'Reconnect to',
   shortcuts: 'Shortcuts',

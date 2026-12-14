@@ -17,6 +17,11 @@ assert.equal(p('ftp://bob@h')!.user, 'bob')
 assert.equal(p('not a host'), null)
 assert.equal(p(''), null)
 assert.deepEqual([p('[::1]:2022')!.host, p('[::1]:2022')!.port], ['::1', 2022])
+assert.equal(p('myUser@'), null)
+for (const [address, port] of [['myUser@[::1]', 22], ['myUser@[::1]:2022', 2022]] as const) {
+  const { host, username, port: actualPort } = p(address)!
+  assert.deepEqual({ host, username, port: actualPort }, { host: '::1', username: 'myUser', port })
+}
 // opts: raw json with & inside, dangerous fields and type/host dropped, other query kept
 const o = p('ssh://h?opts={"term":"a&b","runScripts":[{"script":"rm"}],"host":"evil","type":"local","connectionHoppings":[{"host":"j","proxyCommand":"x"}]}&title=X')!
 assert.equal(o.term, 'a&b'); assert.equal(o.host, 'h'); assert.equal(o.type, 'ssh'); assert.equal(o.title, 'X')
