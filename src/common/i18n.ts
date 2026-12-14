@@ -35,6 +35,7 @@ const extra: Record<string, string> = {
   showParentFolders: 'Show parent folders',
   reconnectTo: 'Reconnect to',
   shortcuts: 'Shortcuts',
+  toggleBookmarks: 'Toggle Bookmarks',
   reconnect: 'Reconnect',
   none: 'None',
   system: 'System',

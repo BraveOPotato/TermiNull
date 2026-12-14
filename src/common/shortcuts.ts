@@ -40,6 +40,10 @@ export const shortcutDefs: ShortcutDef[] = [
   def('app_cloneToNextLayout', 'alt+/', 'alt+/', { run: withTab(cloneToNextLayout) }),
   def('app_duplicateTab', 'alt+c', 'alt+c', { run: withTab(duplicateTab) }),
   def('app_stopQuickCommand', '', '', { run: () => stopQuickCommand() }),
+  def('app_openBookmarks', 'ctrl+shift+b', 'meta+shift+b', {
+    label: 'toggleBookmarks',
+    run: () => set({ openedSideBar: get().openedSideBar === 'bookmarks' ? '' : 'bookmarks' })
+  }),
   def('app_newBookmark', 'ctrl+n', 'meta+n', { run: () => openBookmarkForm() }),
   def('app_newTab', 'alt+q', 'alt+q', { run: () => addTab() }),
   def('app_quickConnect', 'alt+shift+q', 'alt+shift+q', {
