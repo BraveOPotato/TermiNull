@@ -31,6 +31,8 @@ const withTab = (fn: (id: string) => void) => () => { const t = activeTab(); if 
 const def = (name: string, shortcut: string, shortcutMac: string, extra: Partial<ShortcutDef> = {}): ShortcutDef =>
   ({ name, shortcut, shortcutMac, ...extra })
 
+export const openQuickConnectEvent = 'open-quick-connect'
+
 export const shortcutDefs: ShortcutDef[] = [
   def('app_closeCurrentTab', 'alt+w', 'alt+w', { run: withTab(closeTab) }),
   def('app_reloadCurrentTab', 'alt+r', 'alt+r', { run: withTab(reloadTab) }),
@@ -40,6 +42,9 @@ export const shortcutDefs: ShortcutDef[] = [
   def('app_stopQuickCommand', '', '', { run: () => stopQuickCommand() }),
   def('app_newBookmark', 'ctrl+n', 'meta+n', { run: () => openBookmarkForm() }),
   def('app_newTab', 'alt+q', 'alt+q', { run: () => addTab() }),
+  def('app_quickConnect', 'alt+shift+q', 'alt+shift+q', {
+    run: () => window.dispatchEvent(new Event(openQuickConnectEvent))
+  }),
   def('app_toggleAddBtn', 'alt+n', 'alt+n', { run: () => document.querySelectorAll<HTMLElement>('.tabs-add-btn')[get().currentBatch]?.click() }),
   def('app_togglefullscreen', 'alt+f', 'alt+f', { run: () => set({ fullscreen: !get().fullscreen }) }),
   def('app_zoomin', 'ctrl+=', 'meta+=', { run: () => zoom(get().config.zoom + 0.1) }),

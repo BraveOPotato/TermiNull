@@ -5,6 +5,7 @@ import { Button, Input, Popover, Select, Space } from 'antd'
 import { LinkOutlined } from '@ant-design/icons'
 import { t } from '../../common/i18n'
 import { parseQuickConnect } from '../../common/quick-connect'
+import { openQuickConnectEvent } from '../../common/shortcuts'
 import { addTab } from '../../store/tabs'
 
 /** one example per scheme parseQuickConnect accepts */
@@ -82,6 +83,11 @@ export function QuickConnectInput ({ active, onDone }: { active: boolean, onDone
 export default function QuickConnect () {
   const [open, setOpen] = useState(false)
   const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    const show = () => setOpen(true)
+    window.addEventListener(openQuickConnectEvent, show)
+    return () => window.removeEventListener(openQuickConnectEvent, show)
+  }, [])
   return (
     <Popover open={open} onOpenChange={setOpen} afterOpenChange={setVisible} trigger='click' placement='bottom' content={<QuickConnectInput active={visible} onDone={() => setOpen(false)} />}>
       <button type='button' className='tabs-extra-icon tabs-extra-labeled' title={t('quickConnect')}><LinkOutlined /><span className='tabs-extra-label'>{t('quickConnect')}</span></button>
