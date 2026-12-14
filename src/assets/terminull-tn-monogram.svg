@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="77 128 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="t-fill" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#45F4B0"/>
+      <stop offset="0.55" stop-color="#16E99A"/>
+      <stop offset="1" stop-color="#00B978"/>
+    </linearGradient>
+    <linearGradient id="n-fill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#C8CED8"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Green T: the long angled cap and tapered lower stem -->
+  <path fill="url(#t-fill)" d="
+    M 164,471
+    L 257,365
+    L 612,365
+    L 903,632
+    L 903,686
+    L 650,471
+    L 502,471
+    L 502,901
+    L 385,802
+    L 385,471
+    Z"/>
+
+  <!-- White N: diagonal bridge and rounded outer lower shoulder -->
+  <path fill="url(#n-fill)" d="
+    M 543,512
+    L 631,512
+    L 903,727
+    L 903,369
+    L 1014,369
+    L 1014,770
+    C 1014,817 993,846 958,862
+    C 934,873 913,871 897,858
+    L 649,641
+    L 649,832
+    L 543,916
+    Z"/>
+</svg>

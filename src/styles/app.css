@@ -153,6 +153,7 @@ html.see-through, html.see-through body { background: transparent !important; }
   background: var(--main-dark); border-right: 1px solid var(--border);
 }
 .sidebar-bottom { margin-top: auto; }
+.sidebar-app-logo { border-radius: 5px; background: #17212b; }
 .control-icon-wrap {
   position: relative; display: flex; align-items: center; justify-content: center;
   width: 32px; height: 32px; border-radius: 8px; cursor: pointer;

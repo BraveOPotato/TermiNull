@@ -5,10 +5,11 @@
 import { useRef, useState } from 'react'
 import { Badge, Popover, Tooltip } from 'antd'
 import {
-  BgColorsOutlined, BookOutlined, HistoryOutlined, InfoCircleOutlined, PlusCircleOutlined,
+  BgColorsOutlined, BookOutlined, HistoryOutlined, PlusCircleOutlined,
   SettingOutlined, SwapOutlined, LinkOutlined
 } from '@ant-design/icons'
 import classnames from 'classnames'
+import terminullLogo from '../../assets/terminull-tn-monogram.svg'
 import { t } from '../../common/i18n'
 import { get, set, useStore } from '../../store'
 import { closeSetting, openSetting } from '../setting/open'
@@ -123,7 +124,11 @@ export default function Sidebar ({ width, minWidth, maxWidth, onResize }: {
           </Icon>
         )}
         <div className='sidebar-bottom'>
-          <About><button type='button' className='control-icon-wrap' aria-label={t('about')} title={t('about')}><InfoCircleOutlined className='font20 control-icon' /></button></About>
+          <About>
+            <button type='button' className='control-icon-wrap' aria-label={t('about')} title={t('about')}>
+              <img className='sidebar-app-logo' src={terminullLogo} width={24} height={24} alt='' draggable={false} />
+            </button>
+          </About>
         </div>
       </div>
       {/* kept mounted: reopening a panel only reveals it */}
