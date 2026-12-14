@@ -1,0 +1,42 @@
+[package]
+name = "electerm-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+log.workspace = true
+russh = "0.66"
+russh-sftp = "4"
+portable-pty = "0.9"
+serialport = "4"
+dirs = "7"
+uuid = { version = "1", features = ["v4"] }
+encoding_rs = "0.8"
+regex = "1"
+fontdb = { version = "0.23", default-features = false, features = ["fs", "memmap", "fontconfig"] }
+zmodem2 = "0.7"
+# trzsz frames: base64(zlib(bytes)), md5-checked
+base64 = "0.23"
+flate2 = "1"
+md5 = "0.8"
+ssh-key = { version = "=0.7.0-rc.13", features = ["getrandom"] }
+aes-gcm = "0.11.1"
+pbkdf2 = "0.13.0"
+keyring = { version = "3", features = ["apple-native", "windows-native", "async-secret-service", "tokio", "crypto-rust"] }
+sha2 = "0.11"
+getrandom = "0.3"
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "socks", "http2"] }
+hmac = "0.13"
+scrypt = "0.12"
+suppaftp = { version = "13", features = ["tokio", "tokio-rustls-aws-lc-rs"] }
+tokio-rustls = { version = "0.26", default-features = false }
+rustls-platform-verifier = "0.7"
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "macros"] }

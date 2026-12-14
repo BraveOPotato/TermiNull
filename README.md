@@ -1,0 +1,90 @@
+# electerm-rs
+
+A port of [electerm](https://github.com/electerm/electerm) (terminal / ssh / sftp / telnet / serial client) from Electron + Node to **Rust + Tauri 2**.
+
+All I/O (PTYs, SSH, SFTP, telnet, serial, file transfer, storage) is Rust. The UI is React + antd + xterm.js, which is the same widget stack electerm uses, so it looks and behaves the same. Translations (16 languages) and the ~300 bundled terminal themes come from electerm's own `@electerm/electerm-locales` and `@electerm/electerm-themes` packages.
+
+## Run
+
+```sh
+npm install
+npx tauri dev          # dev, hot reload
+npx tauri build        # release bundles (deb/rpm/AppImage/msi/dmg)
+```
+
+Linux needs the usual Tauri deps (webkit2gtk-4.1, libsoup-3, openssl, libudev).
+
+## Test
+
+```sh
+cargo test -p electerm-core                              # unit tests (db, telnet, pty, transfer, ssh config)
+node --experimental-strip-types src/common/quick-connect.test.ts
+npx tsc --noEmit                                          # frontend types
+cargo clippy --workspace --all-targets
+```
+
+The SSH/SFTP integration tests (`crates/core/tests/ssh.rs`) run against a real sshd and skip themselves unless `ELECTERM_TEST_SSH_DIR` is set. Point it at a directory holding `clientkey` (ed25519), `clientkey_rsa` (passphrase `secret`) and an sshd on `127.0.0.1:2222` that accepts both. A throwaway non-root sshd with its own `HostKey`, `AuthorizedKeysFile` and `UsePAM no` is enough. The tests redirect `HOME` there, so `known_hosts` writes never touch your real `~/.ssh`.
+
+## Architecture
+
+```
+crates/core/      electerm-core: all non-UI logic. No Tauri dependency, unit-testable.
+  db.rs           JSON document store (electerm's nedb): one file per collection, atomic writes, 0600
+  session/        terminal backends as actors: local.rs (pty), telnet.rs, serial.rs (+ ssh.rs)
+  ssh.rs          connect/auth chain, known_hosts, jump hosts, port forwards, shell, sftp channel
+  fs.rs           one Fs API over local disk and SFTP
+  transfer.rs     copy file/dir between any two Fs, throttled progress, cancel
+  ssh_config.rs   ~/.ssh/config -> bookmarks
+src-tauri/        thin IPC adapter: commands.rs maps 1:1 to core functions
+src/              React UI
+  api.ts          the only place that calls invoke(); mirrors commands.rs
+  types.ts        domain types (electerm's data shapes)
+  store/          zustand state (index.ts) + plain action modules (data, tabs, transfers, transport)
+  common/         i18n, themes, shortcuts, default settings, helpers
+  components/     UI, folders named after electerm's components
+```
+
+Conventions that keep this maintainable:
+
+- **Dependencies point one way:** `components → store → api → (IPC) → commands → core`. Core never knows about Tauri, and components never call `invoke`.
+- **Sessions are actors.** Every backend is `start(opts, input_rx, sink)`. It receives `Input::{Data, Resize, Close}` and emits `Output::{Data, Closed}`. To add a protocol, add one file and one `SessionOptions` variant; nothing else changes. Terminal bytes travel as raw `ArrayBuffer`s over a Tauri channel straight into `xterm.write`, with no JSON or string round-trip.
+- **Forms are data.** The bookmark form (`bookmark-form/config.ts`) and the settings page (`setting/setting-tab.tsx`) are field lists rendered by one generic renderer, like electerm's `bookmark-form/config/*`. To add a field, add one line.
+- **Collections share one CRUD path** (`store/data.ts`: `addItem/editItem/delItems`), so bookmarks, themes, quick commands, profiles and history all persist the same way.
+- **Sessions render flat**, keyed by tab id on one CSS grid (`layout/layout.tsx`). Moving a tab between split panes never remounts or disconnects it.
+
+## Feature parity with electerm
+
+| Area | Status |
+|---|---|
+| Local terminal (pty), SSH, telnet (option negotiation + auto-login), serial | ✅ |
+| SSH auth: password, private key (+passphrase), ssh-agent, default identities, keyboard-interactive (answers with password), profiles | ✅ |
+| known_hosts: trust on first use, refuses changed keys | ✅ (no "accept fingerprint?" dialog yet) |
+| Jump hosts (connection hopping), local port forwarding (`-L`) | ✅ |
+| Remote (`-R`) / dynamic SOCKS (`-D`) forwarding, proxy, X11, agent forwarding | ❌ |
+| SFTP / local file manager: dual pane, sort, hidden files, rename, delete, mkdir, touch, chmod, edit text file, drag & drop between panes, conflict prompt (overwrite / rename / skip) | ✅ |
+| Transfer queue (5 parallel), progress, speed, cancel, folder recursion | ✅ |
+| Tabs: add, close, close others/right, duplicate, reload, rename, drag reorder, middle-click close, status dot | ✅ |
+| Split layouts (8 electerm layouts), move tab between panes | ✅ (pane sizes are fixed, not draggable) |
+| Bookmarks: groups, sub-groups, search, drag into groups, open group, duplicate | ✅ |
+| Bookmark import/export (electerm JSON), load `~/.ssh/config` | ✅ |
+| History, quick connect (`user@host:port`, `ssh://`, `telnet://`) | ✅ |
+| Terminal themes: built-ins, 300 iTerm themes, editor, import/export text format, UI theming | ✅ |
+| Quick commands (multi-step with delays, labels, input-only), run scripts after connect | ✅ |
+| Terminal: search (case/word/regex), copy/paste, copy-on-select, links, unicode 11, WebGL or DOM renderer | ✅ |
+| Settings (general / terminal / shortcuts), 16 languages, app zoom, restore sessions on start | ✅ |
+| Keyboard shortcuts (electerm defaults) | ✅ (not rebindable yet) |
+| Frameless window with custom controls | ✅ |
+| zmodem / trzsz, session logging, terminal background image, batch input, broadcast | ❌ |
+| FTP, RDP, VNC, Spice, web tabs | ❌ |
+| Settings sync (GitHub / Gitee / WebDAV / custom), workspaces, triggers, widgets, AI, MCP | ❌ |
+| Remote monitor / terminal info, sftp address bookmarks, non-UTF-8 encodings, auto update | ❌ |
+
+## Security notes
+
+- Bookmarks (including passwords and keys) are stored in the app config dir as `0600` JSON. Electerm only obfuscates them, and so far this port doesn't even do that. OS keychain integration is on the to-do list.
+- The DB only accepts a fixed set of collection names, so the webview can't write arbitrary files through it.
+- Open-tab secrets are never written to localStorage. Restored tabs are re-read from their bookmark.
+
+## Scripted UI checks (debug builds only)
+
+`ELECTERM_DEV_EVAL=/path/file.js npx tauri dev` evaluates `file.js` in the webview every time the file changes. Dev builds also expose `window.__app = { store, tabs }` and `window.__terminals`. To run it without a visible window on KDE, start a headless compositor with `kwin_wayland --virtual --xwayland --socket t` and launch with `WAYLAND_DISPLAY=t GDK_BACKEND=x11 DISPLAY=:<its X display>`.

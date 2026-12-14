@@ -1,0 +1,54 @@
+# Parity backlog vs electerm v6.3.6 (working file, delete when empty)
+
+## A. Terminal / SSH
+- [x] interactive prompts: host-key accept dialog, keyboard-interactive UI, password ask
+- [x] ssh tunnels: -L -R -D remote -D (backend)
+- [x] proxy (socks4/5, http), ProxyCommand (backend; telnet too)
+- [x] agent forwarding, x11 forwarding, certificates, agentIdentity, setEnv, interactiveValues, algorithms (backend)
+- [x] encodings + tx/rx line endings (backend)
+- [x] bookmark form: all new ssh/telnet/serial fields (proxy, algorithms, tunnels kinds, encode, line endings, ...)
+- [x] session toolbar: live ssh tunnel control, keepalive toggle, broadcast toggle, ssh/sftp split view, more menu (wrap, backspace/shift-enter overrides), serial exit gracefully
+- [x] shell integration (OSC 633; bash fix for quoted ';' in PROMPT_COMMAND, scripts/check-shell-integration.py), sftp follow ssh
+- [x] session toolbar: serial control panel (DTR/RTS/break, leds, hex/dec/bin view, frame bytes, raw send; no byte cursor)
+- [ ] PowerShell shell integration
+- [x] session logging (+ log dir setting, timestamp)
+- [x] terminal background: image (file/url, filters, cover), text, tab number, random shape; per-bookmark override (no electerm watermark default)
+- [x] batch input / broadcast to tabs, cmd history (footer), cmd suggestions (H/B/Q)
+- [x] footer encoding switch (live, both directions)
+- [x] saved-password picker at password prompts (masked, echo-aware)
+- [ ] AI cmd suggestions
+- [x] keyword highlight (+presets, import/export, per-session off), triggers (global/bookmark/session rules, footer modal, settings tab)
+- [x] quick command automation: steps (command/key/wait/prompt + delay), record, templates, run status/stop, prompt dialog (shared across tabs), run in terminals picker, sort/group/drag in panel, bookmark quickCommands tab
+- [x] quick commands: per-command shortcut, import/export
+- [x] quick commands / cmd history: dock in right panel
+- [ ] quick commands: AI editor
+- [x] zmodem (rz/sz: folder/file pick, in-terminal progress, Ctrl+C cancel)
+- [x] xmodem (serial terminal menu: send / receive; 128-byte blocks, CRC or checksum)
+- [x] trzsz (trz / tsz files and folders `-d`, protocol 1)
+- [x] files dropped on a terminal (OS or file manager): dragDropBehavior ask / trz / rz / type paths; serial: XMODEM
+- [x] terminal info panel, remote monitor bar (+ custom watchers, bookmark watchers tab)
+- [x] touch shortcut bar (shown once a soft keyboard covers a terminal; edit, hold to repeat; no custom combo builder)
+- [x] rebindable shortcuts (settings page, conflicts, reset, ctrl+wheel terminal zoom, sftp-follow toggle)
+- [x] global show/hide hotkey (setting + tauri global-shortcut); pane resize is a no-op in electerm 6.3.6 too
+- [x] shortcuts: app_toggleAddBtn, terminal_showNormalBuffer (normal buffer peek in full-screen apps)
+- [x] grouped settings page (search, reset), keyword2FA, autoReconnectTerminal, large paste confirm, customCss, useSystemTitleBar, onStartSessions
+- [x] tab: createTitle/maskHost, tab number, pin, clone to next pane, reload all, switch on hover
+- [x] settings: opacity, mouseEventsRequireAlt, autoRefreshWhenSwitchToSftp, disableTransferHistory (setting), debug, settings JSON editor, font picker, autoDistributeTabsWhenLayoutChange, section jump
+- [x] settings still missing (land with their features): loginPassword
+- [x] checkUpdateOnStart, allowMultiInstance, disableDeveloperTool, registerDeepLink, installCommand
+- [x] tab: new tab on same connection (shared ssh connection, closed with its last shell)
+- [x] restoreTerminalSessionOnReload (screen with colors + cwd carried into reload / duplicate / clone)
+## B. Management
+- [x] workspaces (layout menu tab, save / overwrite, load, start-up workspace)
+- [x] sftp address bookmarks (host / global / local), location history, transfer history, file info + permission edit, type-to-filter, file compare (attributes + line diff), OS file drop onto the lists
+- [x] password encryption (AES-GCM at rest, key in OS keyring), login password, passwords page
+- [x] settings sync (github / gitee gist, custom JWT server, electerm cloud, WebDAV; electerm-compatible sync password; compare, auto sync, full-data export / import)
+- [x] batch-op (widgets tab editor + run log, `-bo file.json`; connect / command / sftp_upload / sftp_download)
+- [x] ssh key generator (ed25519 / rsa / ecdsa, passphrase, from the bookmark form)
+## C. Protocols / extras
+- [x] FTP (bookmark type, files-only tab, explicit FTPS, encodings, proxy; upload / download / edit / chmod / delete)
+- [x] web tabs (bookmark type + `http(s)://` quick connect; address bar, reload, zoom, open in browser; iframe, so sites that forbid framing stay blank)
+- [ ] VNC, RDP, Spice
+- [ ] AI chat, widgets, MCP
+- [x] command line (electerm flags + `protocol://` / `electerm://` args), deep links (8 schemes, register/unregister), single instance (forwards argv), window size restore, `electerm` on PATH
+- [x] update check (GitHub latest release of Cargo `package.repository`; no-op until that is set)
