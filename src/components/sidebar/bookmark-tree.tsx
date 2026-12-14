@@ -2,8 +2,8 @@
  * Bookmark groups + bookmarks as a searchable, draggable tree. Used by the
  * sidebar panel (click = connect) and by the settings modal (click = edit).
  */
-import { useMemo, useState } from 'react'
-import { Dropdown, Input, Modal, Tree, type MenuProps, type TreeDataNode, type TreeProps } from 'antd'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Dropdown, Input, Modal, Tree, type InputRef, type MenuProps, type TreeDataNode, type TreeProps } from 'antd'
 import {
   SearchOutlined, FolderOutlined, FolderOpenOutlined
 } from '@ant-design/icons'
@@ -53,15 +53,20 @@ export function BookmarkTitle ({ b: own }: { b: Bookmark }) {
   )
 }
 
-export default function BookmarkTree ({ onClickBookmark, onClickGroup, selectedId }: {
+export default function BookmarkTree ({ onClickBookmark, onClickGroup, selectedId, focusSearch }: {
   onClickBookmark: (b: Bookmark) => void
   /** besides expanding it (settings: open the folder's settings) */
   onClickGroup?: (g: BookmarkGroup) => void
   selectedId?: string
+  focusSearch?: boolean
 }) {
   const bookmarks = useStore(s => s.bookmarks)
   const groups = useStore(s => s.bookmarkGroups)
   const [q, setQ] = useState('')
+  const searchRef = useRef<InputRef>(null)
+  useEffect(() => {
+    if (focusSearch) searchRef.current?.focus({ cursor: 'end', preventScroll: true })
+  }, [focusSearch])
   const keyword = q.trim().toLowerCase()
   const [expanded, setExpanded] = useState<React.Key[]>(() => JSON.parse(localStorage.getItem('expanded-keys') || '["g:default"]'))
 
@@ -194,7 +199,7 @@ export default function BookmarkTree ({ onClickBookmark, onClickGroup, selectedI
 
   return (
     <div className='bookmark-tree'>
-      <Input className='panel-search' prefix={<SearchOutlined />} allowClear aria-label={t('search')} placeholder={t('search')} value={q} onChange={e => setQ(e.target.value)} />
+      <Input ref={searchRef} className='panel-search' prefix={<SearchOutlined />} allowClear aria-label={t('search')} placeholder={t('search')} value={q} onChange={e => setQ(e.target.value)} />
       <Tree
         blockNode
         showIcon

@@ -51,6 +51,7 @@ async function transport (key: string) {
 }
 
 export default function BookmarkPanel () {
+  const isOpen = useStore(s => s.openedSideBar === 'bookmarks')
   return (
     <div className='sidebar-panel-inner'>
       <PanelHeader title={t('bookmarks')}>
@@ -60,7 +61,7 @@ export default function BookmarkPanel () {
         </Dropdown>
       </PanelHeader>
       <div className='sidebar-panel-body'>
-        <BookmarkTree onClickBookmark={b => { addTab(b); if (!get().sideBarPinned) set({ openedSideBar: '' }) }} />
+        <BookmarkTree focusSearch={isOpen} onClickBookmark={b => { addTab(b); if (!get().sideBarPinned) set({ openedSideBar: '' }) }} />
       </div>
     </div>
   )
