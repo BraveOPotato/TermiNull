@@ -1,6 +1,6 @@
-# electerm-rs
+# TermiNull
 
-A port of [electerm](https://github.com/electerm/electerm) (terminal / ssh / sftp / telnet / serial client) from Electron + Node to **Rust + Tauri 2**.
+TermiNull is a fork of [Electerm](https://github.com/electerm/electerm), a terminal and SSH, SFTP, Telnet, and serial client. It ports Electerm from Electron and Node.js to **Rust and Tauri 2**.
 
 All I/O (PTYs, SSH, SFTP, telnet, serial, file transfer, storage) is Rust. The UI is React + antd + xterm.js, which is the same widget stack electerm uses, so it looks and behaves the same. Translations (16 languages) and the ~300 bundled terminal themes come from electerm's own `@electerm/electerm-locales` and `@electerm/electerm-themes` packages.
 

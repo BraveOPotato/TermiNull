@@ -119,7 +119,7 @@ fn pick_dir(cands: &[PathBuf]) -> PathBuf {
 pub fn install() -> crate::Result<Status> {
     let s = status();
     if s.blocked {
-        return Err(crate::Error::msg(format!("{} exists and is not from electerm-rs", Path::new(&s.bin_dir).join(NAME).display())));
+        return Err(crate::Error::msg(format!("{} exists and is not from TermiNull", Path::new(&s.bin_dir).join(NAME).display())));
     }
     let dir = PathBuf::from(&s.bin_dir);
     std::fs::create_dir_all(&dir)?;

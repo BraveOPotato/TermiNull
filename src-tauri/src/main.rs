@@ -111,7 +111,7 @@ fn main() {
             transfer_cancel,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running electerm-rs");
+        .expect("error while running TermiNull");
 }
 
 /// Bring the window forward and let the UI turn argv into a tab (see command-line.ts).

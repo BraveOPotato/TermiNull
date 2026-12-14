@@ -1,5 +1,5 @@
 /*
- * electerm-rs styles. Colors only come from the theme variables written by
+ * TermiNull styles. Colors only come from the theme variables written by
  * common/themes.ts applyUiTheme() (--main, --main-dark, --main-light, --text,
  * --text-light, --text-dark, --text-disabled, --primary, --primary-contrast,
  * --info, --success, --error, --warn); everything else derives from them, so

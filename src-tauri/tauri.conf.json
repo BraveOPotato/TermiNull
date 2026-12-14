@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "electerm-rs",
+  "productName": "TermiNull",
   "version": "0.1.0",
   "identifier": "org.electerm.rs",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "electerm-rs",
+        "title": "TermiNull",
         "width": 1200,
         "height": 760,
         "minWidth": 600,

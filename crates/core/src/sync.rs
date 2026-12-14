@@ -19,7 +19,7 @@ use std::time::Duration;
 
 use crate::{Error, Result};
 
-const UA: &str = concat!("electerm-rs/", env!("CARGO_PKG_VERSION"));
+const UA: &str = concat!("TermiNull/", env!("CARGO_PKG_VERSION"));
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]

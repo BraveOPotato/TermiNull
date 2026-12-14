@@ -1,5 +1,5 @@
 [package]
-name = "electerm-rs"
+name = "terminull"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
