@@ -15,8 +15,8 @@ import { alternatives, eventCombo, fromAccelerator, matches } from './key-combo.
 
 export { alternatives, eventCombo, matches }
 
-export interface ShortcutDef {
-  name: string
+export interface ShortcutDef<N extends string = string> {
+  name: N
   shortcut: string
   shortcutMac: string
   /** shown, never rebound (clipboard keys) */
@@ -28,12 +28,12 @@ export interface ShortcutDef {
 
 const zoom = (z: number) => updateConfig({ zoom: Math.min(8, Math.max(0.5, Math.round(z * 10) / 10)) })
 const withTab = (fn: (id: string) => void) => () => { const t = activeTab(); if (t) fn(t.id) }
-const def = (name: string, shortcut: string, shortcutMac: string, extra: Partial<ShortcutDef> = {}): ShortcutDef =>
+const def = <N extends string>(name: N, shortcut: string, shortcutMac: string, extra: Partial<Omit<ShortcutDef, 'name'>> = {}): ShortcutDef<N> =>
   ({ name, shortcut, shortcutMac, ...extra })
 
 export const openQuickConnectEvent = 'open-quick-connect'
 
-export const shortcutDefs: ShortcutDef[] = [
+export const shortcutDefs = [
   def('app_closeCurrentTab', 'alt+w', 'alt+w', { run: withTab(closeTab) }),
   def('app_reloadCurrentTab', 'alt+r', 'alt+r', { run: withTab(reloadTab) }),
   def('app_reloadAll', 'alt+y', 'alt+y', { run: reloadAll }),
@@ -71,6 +71,8 @@ export const shortcutDefs: ShortcutDef[] = [
   def('app_switchToTab', 'alt+1-9', 'alt+1-9', { label: 'tabNumber' })
 ]
 
+export type ShortcutName = typeof shortcutDefs[number]['name']
+
 export const platformKey = isMac ? 'shortcutMac' : 'shortcut'
 export const bindingName = (d: ShortcutDef) => `${d.name}_${platformKey}`
 
@@ -80,9 +82,15 @@ export function shortcutValue (d: ShortcutDef, shortcuts = get().config.shortcut
 }
 
 /** For the terminal: does this event trigger the named terminal_* shortcut? */
-export function isShortcut (name: string, e: KeyboardEvent | WheelEvent) {
+export function isShortcut (name: ShortcutName, e: KeyboardEvent | WheelEvent) {
   const d = shortcutDefs.find(x => x.name === name)
   return !!d && matches(eventCombo(e), shortcutValue(d))
+}
+
+/** The combo to show next to a menu item: the first one bound. */
+export function shortcutLabel (name: ShortcutName) {
+  const d = shortcutDefs.find(x => x.name === name)
+  return d ? alternatives(shortcutValue(d))[0] ?? '' : ''
 }
 
 /** Is any combo of `value` already bound elsewhere? `own` is the binding / quick command id being edited. */

@@ -302,7 +302,7 @@ export interface Transfer {
 /** Mirrors `SessionOptions` in crates/core/src/session/mod.rs */
 export type SessionOptions = { type: ConnectionType, cols: number, rows: number } & Record<string, unknown>
 
-export type Config = typeof import('./common/default-setting').default & Record<string, unknown>
+export type Config = typeof import('./common/default-setting').default
 
 /** A command the shell ran (from shell integration), electerm's terminalCommandHistory. */
 export interface CmdHistoryItem {

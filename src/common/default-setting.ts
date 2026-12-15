@@ -98,5 +98,7 @@ export default {
   zoom: 1,
   opacity: 1,
   debug: false,
-  leftSideBarIcons: ['newBookmark', 'bookmarks', 'quickConnect', 'setting']
+  leftSideBarIcons: ['newBookmark', 'bookmarks', 'quickConnect', 'setting'],
+  /** per sync type: `<type>AccessToken`, `<type>GistId`... (store/sync.ts) */
+  syncSetting: {} as Record<string, string | number | boolean | undefined>
 }

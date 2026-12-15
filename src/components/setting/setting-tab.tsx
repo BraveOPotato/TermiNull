@@ -27,7 +27,8 @@ import type { Config } from '../../types'
 import { dropOptions } from '../terminal/file-drop'
 import { DeepLinkControl, InstallCommand, LoginPassword } from './system-integration'
 
-type Key = keyof Config & string
+/** a setting, or a row that only renders a control */
+type Key = keyof Config | 'loginPassword' | 'registerDeepLink' | 'installCommand'
 type Opt = { label: string, value: string | number }
 interface Row {
   key: Key
@@ -271,7 +272,7 @@ function Page ({ groups, config }: { groups: Group[], config: Config }) {
                   <h3>{t(g.title)}</h3>
                   {g.rows.map(r => (
                     <Form.Item key={r.key} label={label(r)} htmlFor={'setting-' + r.key} extra={r.extra}>
-                      <Field r={r} value={config[r.key]} />
+                      <Field r={r} value={(config as Record<string, unknown>)[r.key]} />
                     </Form.Item>
                   ))}
                 </section>

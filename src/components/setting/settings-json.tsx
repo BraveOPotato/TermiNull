@@ -37,7 +37,7 @@ export function parsePatch (text: string, fields: JsonField[], current: Record<s
 }
 
 export default function SettingsJson ({ fields, config }: { fields: JsonField[], config: Config }) {
-  const values = Object.fromEntries(fields.map(f => [f.key, config[f.key] ?? (defaultSetting as Record<string, unknown>)[f.key] ?? '']))
+  const values = Object.fromEntries(fields.map(f => [f.key, (config as Record<string, unknown>)[f.key] ?? (defaultSetting as Record<string, unknown>)[f.key] ?? '']))
   const [draft, setDraft] = useState<string | null>(null)
   const [error, setError] = useState('')
   function change (text: string) {

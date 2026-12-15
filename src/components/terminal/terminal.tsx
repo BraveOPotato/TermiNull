@@ -10,7 +10,7 @@ import {
 } from '@ant-design/icons'
 import '@xterm/xterm/css/xterm.css'
 import { t } from '../../common/i18n'
-import { isMac } from '../../common/constants'
+import { shortcutLabel } from '../../common/shortcuts'
 import { useStore } from '../../store'
 import { currentTheme } from '../../store/data'
 import { TerminalSession, type SessionView } from '../../terminal/session'
@@ -45,14 +45,13 @@ export default function TerminalView ({ tab, visible }: Props) {
 
   useEffect(() => { session?.setVisible(visible) }, [session, visible])
 
-  const mod = isMac ? 'meta' : 'ctrl'
   const items: MenuProps['items'] = [
-    { key: 'copy', icon: <CopyOutlined />, label: t('copy'), disabled: !view.hasSelection, extra: isMac ? 'meta+c' : 'ctrl+shift+c' },
-    { key: 'paste', icon: <SwitcherOutlined />, label: t('paste'), extra: isMac ? 'meta+v' : 'ctrl+shift+v' },
-    { key: 'pasteSelected', icon: <SwitcherOutlined />, label: t('pasteSelected'), disabled: !view.hasSelection },
+    { key: 'copy', icon: <CopyOutlined />, label: t('copy'), disabled: !view.hasSelection, extra: shortcutLabel('terminal_copy') },
+    { key: 'paste', icon: <SwitcherOutlined />, label: t('paste'), extra: shortcutLabel('terminal_paste') },
+    { key: 'pasteSelected', icon: <SwitcherOutlined />, label: t('pasteSelected'), disabled: !view.hasSelection, extra: shortcutLabel('terminal_pasteSelected') },
     { key: 'selectall', icon: <CheckSquareOutlined />, label: t('selectall') },
-    { key: 'clear', icon: <ReloadOutlined />, label: t('clear'), extra: isMac ? 'meta+l' : 'ctrl+shift+l' },
-    { key: 'search', icon: <SearchOutlined />, label: t('search'), extra: `${mod}+f` },
+    { key: 'clear', icon: <ReloadOutlined />, label: t('clear'), extra: shortcutLabel('terminal_clear') },
+    { key: 'search', icon: <SearchOutlined />, label: t('search'), extra: shortcutLabel('terminal_search') },
     { key: 'saveLog', icon: <SaveOutlined />, label: t('saveTerminalLogToFile') },
     view.recording
       ? { key: 'stopRecord', icon: <StopOutlined />, label: t('stopRecord') }
