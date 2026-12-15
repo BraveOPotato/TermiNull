@@ -1,5 +1,5 @@
 [package]
-name = "electerm-core"
+name = "terminull-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

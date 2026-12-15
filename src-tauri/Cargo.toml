@@ -8,7 +8,7 @@ license.workspace = true
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-electerm-core.workspace = true
+terminull-core.workspace = true
 tokio.workspace = true
 serde.workspace = true
 serde_json.workspace = true

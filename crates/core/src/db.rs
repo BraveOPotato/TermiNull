@@ -175,7 +175,7 @@ mod tests {
 
     #[test]
     fn crud_roundtrip() {
-        let dir = std::env::temp_dir().join(format!("electerm-db-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("terminull-db-{}", uuid::Uuid::new_v4()));
         let db = Db::open(&dir).unwrap();
         db.upsert("bookmarks", vec![json!({"id": "a", "host": "h1"}), json!({"id": "b"})]).unwrap();
         db.upsert("bookmarks", vec![json!({"id": "a", "host": "h2"})]).unwrap();
@@ -196,7 +196,7 @@ mod tests {
     #[test]
     fn encrypted_collections() {
         use crate::secure::Cipher;
-        let dir = std::env::temp_dir().join(format!("electerm-db-{}", uuid::Uuid::new_v4()));
+        let dir = std::env::temp_dir().join(format!("terminull-db-{}", uuid::Uuid::new_v4()));
         // plain data from before encryption still loads, and is encrypted on write
         Db::open(&dir).unwrap().upsert("bookmarks", vec![json!({"id": "a", "password": "hunter2"})]).unwrap();
         let db = Db::open_with(&dir, Some(Cipher::new(&[1; 32]))).unwrap();

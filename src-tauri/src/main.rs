@@ -20,10 +20,11 @@ fn main() {
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .setup(|app| {
+            migrate_old_dirs(app);
             let dir = app.path().app_config_dir()?;
-            let key = electerm_core::secure::storage_key(&dir, true)?;
-            let db = electerm_core::db::Db::open_with(&dir, Some(electerm_core::secure::Cipher::new(&key)))?;
-            let login = electerm_core::secure::LoginPassword::new(&dir);
+            let key = terminull_core::secure::storage_key(&dir, true)?;
+            let db = terminull_core::db::Db::open_with(&dir, Some(terminull_core::secure::Cipher::new(&key)))?;
+            let login = terminull_core::secure::LoginPassword::new(&dir);
             let conf = db.get_config().unwrap_or_default();
             let flag = |k: &str| conf.get(k).and_then(|v| v.as_bool()).unwrap_or(false);
             // a second launch hands its argv (ssh targets, deep links) to this window and exits
@@ -147,7 +148,19 @@ fn open_argv(app: &tauri::AppHandle, argv: Vec<String>) {
 /// The window is see-through only when the saved opacity is below 1: a
 /// transparent WebKitGTK window paints black on some Linux setups, so the
 /// default window stays opaque and a new opacity takes effect on restart.
-fn main_window(app: &tauri::App, db: &electerm_core::db::Db, no_devtools: bool) -> tauri::Result<()> {
+/// Data from before the TermiNull rename lives under the old identifier: move it
+/// over once, unless the new folder already exists.
+fn migrate_old_dirs(app: &tauri::App) {
+    let p = app.path();
+    for new in [p.app_config_dir(), p.app_data_dir(), p.app_local_data_dir(), p.app_cache_dir()].into_iter().flatten() {
+        let old = new.with_file_name("org.electerm.rs");
+        if !new.exists() && old.is_dir() && let Err(e) = std::fs::rename(&old, &new) {
+            log::warn!("moving {} to {}: {e}", old.display(), new.display());
+        }
+    }
+}
+
+fn main_window(app: &tauri::App, db: &terminull_core::db::Db, no_devtools: bool) -> tauri::Result<()> {
     let conf = &app.config().app.windows[0];
     let builder = tauri::WebviewWindowBuilder::from_config(app.handle(), conf)?.devtools(!no_devtools);
     #[cfg(not(target_os = "macos"))]
@@ -161,11 +174,11 @@ fn main_window(app: &tauri::App, db: &electerm_core::db::Db, no_devtools: bool) 
     Ok(())
 }
 
-/// Debug builds only: when `ELECTERM_DEV_EVAL=<file.js>` is set, run that file
+/// Debug builds only: when `TERMINULL_DEV_EVAL=<file.js>` is set, run that file
 /// in the webview whenever it changes. Used to script UI checks.
 #[cfg(debug_assertions)]
 fn dev_eval(app: &tauri::App) {
-    let Ok(path) = std::env::var("ELECTERM_DEV_EVAL") else { return };
+    let Ok(path) = std::env::var("TERMINULL_DEV_EVAL") else { return };
     let Some(w) = app.get_webview_window("main") else { return };
     std::thread::spawn(move || {
         let mut last = None;

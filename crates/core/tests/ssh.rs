@@ -1,5 +1,5 @@
 //! SSH/SFTP integration tests against a real sshd. Skipped unless
-//! `ELECTERM_TEST_SSH_DIR` points at a dir with `clientkey`, `clientkey_rsa`
+//! `TERMINULL_TEST_SSH_DIR` points at a dir with `clientkey`, `clientkey_rsa`
 //! (passphrase "secret") and an sshd listening on 127.0.0.1:2222 that
 //! accepts both. HOME is redirected there so known_hosts writes stay out of
 //! the real ~/.ssh.
@@ -8,10 +8,10 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, Once};
 use std::time::Duration;
 
-use electerm_core::fs::Fs;
-use electerm_core::session::{Output, Prompter, SessionOptions, Sessions};
-use electerm_core::ssh::{self, HopOptions, SshOptions, Tunnel};
-use electerm_core::transfer;
+use terminull_core::fs::Fs;
+use terminull_core::session::{Output, Prompter, SessionOptions, Sessions};
+use terminull_core::ssh::{self, HopOptions, SshOptions, Tunnel};
+use terminull_core::transfer;
 
 /// Says yes to every confirm (host keys).
 fn yes() -> Prompter {
@@ -19,7 +19,7 @@ fn yes() -> Prompter {
 }
 
 fn dir() -> Option<String> {
-    let d = std::env::var("ELECTERM_TEST_SSH_DIR").ok()?;
+    let d = std::env::var("TERMINULL_TEST_SSH_DIR").ok()?;
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
         let home = format!("{d}/home");
@@ -180,10 +180,10 @@ async fn port_forwards_and_proxies() {
     sessions.start("fw".into(), SessionOptions::Ssh(Box::new(o)), Default::default(), Arc::new(|_| {}), yes()).await.unwrap();
     let tcp = |p: u16| tokio::net::TcpStream::connect(("127.0.0.1", p));
     assert_eq!(&banner(tcp(22299).await.unwrap()).await, b"SSH-2.0", "-L");
-    let socks = electerm_core::proxy::dial("socks5://127.0.0.1:22298", "127.0.0.1", 2222).await.unwrap();
+    let socks = terminull_core::proxy::dial("socks5://127.0.0.1:22298", "127.0.0.1", 2222).await.unwrap();
     assert_eq!(&banner(socks).await, b"SSH-2.0", "-D");
     assert_eq!(&banner(tcp(22297).await.unwrap()).await, b"SSH-2.0", "-R");
-    let socks = electerm_core::proxy::dial("socks4://127.0.0.1:22296", "127.0.0.1", 2222).await.unwrap();
+    let socks = terminull_core::proxy::dial("socks4://127.0.0.1:22296", "127.0.0.1", 2222).await.unwrap();
     assert_eq!(&banner(socks).await, b"SSH-2.0", "remote -D");
 
     let mut o = opts(&d);
@@ -246,7 +246,7 @@ async fn live_tunnel_control() {
 /// the webview channel, and through it the tab's whole xterm).
 async fn freed_after(id: &str, opts: SessionOptions, end: impl FnOnce(&Sessions)) -> (bool, bool) {
     let sessions = Sessions::default();
-    let sink: electerm_core::session::Sink = Arc::new(|_| {});
+    let sink: terminull_core::session::Sink = Arc::new(|_| {});
     let prompter = yes();
     let (ws, wp) = (Arc::downgrade(&sink), Arc::downgrade(&prompter));
     sessions
@@ -270,7 +270,7 @@ async fn freed_after(id: &str, opts: SessionOptions, end: impl FnOnce(&Sessions)
 #[tokio::test(flavor = "multi_thread")]
 async fn closed_sessions_free_their_sink() {
     let local = || {
-        SessionOptions::Local(electerm_core::session::local::LocalOptions {
+        SessionOptions::Local(terminull_core::session::local::LocalOptions {
             exec: "/bin/sh".into(),
             cols: 80,
             rows: 24,

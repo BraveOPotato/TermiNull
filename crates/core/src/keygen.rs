@@ -127,7 +127,7 @@ mod tests {
 
     #[test]
     fn generate_never_overwrites() {
-        let dir = std::env::temp_dir().join(format!("electerm-keygen-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("terminull-keygen-{}", std::process::id()));
         let opts = |t: &str, pass: &str| KeygenOptions {
             r#type: t.into(), dir: dir.display().to_string(), file_name: "../k".into(),
             passphrase: pass.into(), comment: "me@host".into(), ..Default::default()

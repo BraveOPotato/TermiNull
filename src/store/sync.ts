@@ -256,7 +256,7 @@ export async function exportAllData () {
   }))
   if (!ok) return
   const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')
-  const path = await save({ defaultPath: `${stamp}-electerm-all-data.json`, filters: [{ name: 'JSON', extensions: ['json'] }] })
+  const path = await save({ defaultPath: `${stamp}-terminull-all-data.json`, filters: [{ name: 'JSON', extensions: ['json'] }] })
   if (!path) return
   const data: Record<string, unknown> = { config: get().config }
   for (const n of selectedData(true).names) data[n] = get()[n]

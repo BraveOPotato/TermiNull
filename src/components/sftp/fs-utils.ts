@@ -74,4 +74,4 @@ export function speed (bytes: number, ms: number) {
 }
 
 /** drag data of file-list rows: { from: 'local' | 'remote', entries, paths } */
-export const dragMime = 'application/x-electerm-files'
+export const dragMime = 'application/x-terminull-files'

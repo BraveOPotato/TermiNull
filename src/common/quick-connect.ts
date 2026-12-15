@@ -1,14 +1,14 @@
 /**
  * Quick connect strings, same grammar as electerm:
  *   protocol://[user[:pass]@]host[:port][?title=..&opts={json}]
- *   electerm://host?type=telnet          (type defaults to ssh)
+ *   terminull://host?type=telnet         (type defaults to ssh; electerm:// works too)
  *   user@host[:port] | host:port | host  (ssh)
  * Also used for command line arguments and deep links, so `opts` is untrusted:
  * fields that run commands or type into the terminal are dropped.
  */
 import type { Bookmark } from '../types'
 
-export const PROTOCOLS = ['ssh', 'telnet', 'vnc', 'rdp', 'spice', 'serial', 'ftp', 'http', 'https', 'electerm']
+export const PROTOCOLS = ['ssh', 'telnet', 'vnc', 'rdp', 'spice', 'serial', 'ftp', 'http', 'https', 'terminull', 'electerm']
 
 /** session fields that reach a process spawn, a shell, the env or terminal input */
 export const DANGEROUS_SESSION_FIELDS = [
@@ -117,9 +117,9 @@ export function parseQuickConnect (input: string): Partial<Bookmark> & Record<st
   if (!host) return null
   const params = new URLSearchParams(query)
   let type = proto
-  if (proto === 'electerm') {
+  if (proto === 'terminull' || proto === 'electerm') {
     type = params.get('type') || params.get('tp') || 'ssh'
-    if (!PROTOCOLS.includes(type) || type === 'electerm') return null
+    if (!PROTOCOLS.includes(type) || type === 'terminull' || type === 'electerm') return null
     params.delete('type'); params.delete('tp')
   }
   const o: Record<string, unknown> = {}

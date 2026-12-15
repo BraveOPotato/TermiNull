@@ -1,18 +1,18 @@
-//! Put an `electerm` command on PATH that starts this app.
+//! Put a `terminull` command on PATH that starts this app.
 //!
 //! - Linux: a symlink to the binary (or to `$APPIMAGE`: the binary itself lives
 //!   in a mount that disappears on exit).
 //! - macOS: a one-line `exec` wrapper script; a symlink makes the bundle resolve
 //!   its resources relative to the link.
-//! - Windows: `electerm.cmd` in a per-user folder that is appended to the user PATH.
+//! - Windows: `terminull.cmd` in a per-user folder that is appended to the user PATH.
 //!
-//! An `electerm` that is not ours (a regular file, e.g. a real electerm install)
+//! A `terminull` that is not ours (a regular file, e.g. another program of that name)
 //! is reported as `blocked` and never overwritten.
 
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 
-pub const NAME: &str = if cfg!(windows) { "electerm.cmd" } else { "electerm" };
+pub const NAME: &str = if cfg!(windows) { "terminull.cmd" } else { "terminull" };
 
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -21,7 +21,7 @@ pub struct Status {
     pub installed: bool,
     /// ours, but points at another build / location
     pub stale: bool,
-    /// a foreign `electerm` is in the way
+    /// a foreign `terminull` is in the way
     pub blocked: bool,
     pub bin_dir: String,
     pub in_path: bool,
@@ -38,7 +38,7 @@ fn target() -> std::io::Result<PathBuf> {
 fn candidates() -> Vec<PathBuf> {
     let home = dirs::home_dir().unwrap_or_default();
     if cfg!(windows) {
-        return dirs::data_local_dir().map(|d| d.join("electerm-rs").join("bin")).into_iter().collect();
+        return dirs::data_local_dir().map(|d| d.join("TermiNull").join("bin")).into_iter().collect();
     }
     let mut v = vec![PathBuf::from("/usr/local/bin")];
     if cfg!(target_os = "macos") {
@@ -101,7 +101,7 @@ pub fn status() -> Status {
 }
 
 fn writable(dir: &Path) -> bool {
-    let probe = dir.join(".electerm-write-test");
+    let probe = dir.join(".terminull-write-test");
     let ok = std::fs::write(&probe, b"").is_ok();
     let _ = std::fs::remove_file(probe);
     ok
@@ -184,12 +184,12 @@ mod tests {
 
     #[test]
     fn wrapper_is_ours() {
-        let dir = std::env::temp_dir().join(format!("electerm-cmd-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("terminull-cmd-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let f = dir.join("w");
         std::fs::write(&f, wrapper(Path::new("/opt/My App/bin"))).unwrap();
         assert_eq!(ours(&f).as_deref(), Some("/opt/My App/bin"));
-        std::fs::write(&f, "#!/bin/sh\necho real electerm\n").unwrap();
+        std::fs::write(&f, "#!/bin/sh\necho someone else\n").unwrap();
         assert_eq!(ours(&f), None);
         std::fs::remove_dir_all(dir).unwrap();
     }

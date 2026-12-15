@@ -212,7 +212,7 @@ pub async fn upload(req: &Request, files: &BTreeMap<String, String>) -> Result<(
     }
     let (url, auth) = gist_endpoint(&req.target)?;
     let body = json!({
-        "description": "sync electerm data",
+        "description": "sync TermiNull data",
         "files": files.iter().map(|(k, v)| (k.clone(), json!({ "content": v }))).collect::<serde_json::Map<_, _>>(),
     });
     let rb = if matches!(req.target, Target::Github { .. } | Target::Gitee { .. }) { c.patch(url) } else { c.put(url) };

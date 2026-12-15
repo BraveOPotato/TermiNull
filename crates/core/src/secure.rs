@@ -16,7 +16,9 @@ use std::path::{Path, PathBuf};
 use crate::{Error, Result};
 
 pub const ENC_PREFIX: &[u8] = b"enc:";
-const KEYRING_SERVICE: &str = "org.electerm.rs";
+const KEYRING_SERVICE: &str = "org.terminull.rs";
+/// the service before the TermiNull rename; its key is still read
+const OLD_KEYRING_SERVICE: &str = "org.electerm.rs";
 const KEYRING_USER: &str = "storage-key";
 /// marker in the key file: the real key is in the OS keyring
 const IN_KEYRING: &str = "keyring";
@@ -68,7 +70,12 @@ pub fn storage_key(dir: &Path, keyring: bool) -> Result<[u8; 32]> {
     match std::fs::read_to_string(&file) {
         // never silently replace a key: data written with it would be lost
         Ok(s) if s.trim() == IN_KEYRING => {
-            let pw = entry().and_then(|e| e.get_password().ok()).ok_or_else(|| {
+            let pw = entry().and_then(|e| e.get_password().ok()).or_else(|| {
+                // first start after the rename: copy the key to the new service
+                let pw = keyring::Entry::new(OLD_KEYRING_SERVICE, KEYRING_USER).ok()?.get_password().ok()?;
+                if let Some(e) = entry() { let _ = e.set_password(&pw); }
+                Some(pw)
+            }).ok_or_else(|| {
                 Error::msg("storage key: the OS keyring holding it is unavailable (unlock it and restart)")
             })?;
             decode(&pw)
@@ -157,7 +164,7 @@ mod tests {
 
     #[test]
     fn cipher_and_login() {
-        let dir = std::env::temp_dir().join(format!("electerm-secure-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("terminull-secure-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let key = storage_key(&dir, false).unwrap();
         assert_eq!(storage_key(&dir, false).unwrap(), key, "key is stable");

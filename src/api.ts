@@ -18,9 +18,9 @@ export interface AppInfo {
 
 export const appInfo = () => invoke<AppInfo>('app_info')
 export interface InstallCommandStatus { installed: boolean, stale: boolean, blocked: boolean, binDir: string, inPath: boolean }
-/** the `electerm` command on PATH */
+/** the `terminull` command on PATH */
 export const installCommand = (action: 'status' | 'install' | 'uninstall') => invoke<InstallCommandStatus>('install_command', { action })
-/** url scheme handlers (ssh://, telnet://, electerm://...) -> registered? */
+/** url scheme handlers (ssh://, telnet://, terminull://...) -> registered? */
 export const deepLink = (action: 'status' | 'register' | 'unregister') => invoke<Record<string, boolean>>('deep_link', { action })
 export interface GeneratedKey { privateKeyPath: string, publicKeyPath: string, privateKey: string, publicKey: string, type: string }
 /** new ssh key pair on disk (never overwrites; `id_x` -> `id_x_1`) */

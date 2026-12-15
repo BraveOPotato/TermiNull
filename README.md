@@ -1,3 +1,5 @@
+<img src="src/assets/terminull-tn-monogram.svg" alt="" width="96" height="96">
+
 # TermiNull
 
 TermiNull is a fork of [Electerm](https://github.com/electerm/electerm), a terminal and SSH, SFTP, Telnet, and serial client. It ports Electerm from Electron and Node.js to **Rust and Tauri 2**.
@@ -17,18 +19,18 @@ Linux needs the usual Tauri deps (webkit2gtk-4.1, libsoup-3, openssl, libudev).
 ## Test
 
 ```sh
-cargo test -p electerm-core                              # unit tests (db, telnet, pty, transfer, ssh config)
+cargo test -p terminull-core                             # unit tests (db, telnet, pty, transfer, ssh config)
 npm test                                                  # frontend self-checks (src/**/*.test.ts)
 npx tsc --noEmit                                          # frontend types
 cargo clippy --workspace --all-targets
 ```
 
-The SSH/SFTP integration tests (`crates/core/tests/ssh.rs`) run against a real sshd and skip themselves unless `ELECTERM_TEST_SSH_DIR` is set. Point it at a directory holding `clientkey` (ed25519), `clientkey_rsa` (passphrase `secret`) and an sshd on `127.0.0.1:2222` that accepts both. A throwaway non-root sshd with its own `HostKey`, `AuthorizedKeysFile` and `UsePAM no` is enough. The tests redirect `HOME` there, so `known_hosts` writes never touch your real `~/.ssh`.
+The SSH/SFTP integration tests (`crates/core/tests/ssh.rs`) run against a real sshd and skip themselves unless `TERMINULL_TEST_SSH_DIR` is set. Point it at a directory holding `clientkey` (ed25519), `clientkey_rsa` (passphrase `secret`) and an sshd on `127.0.0.1:2222` that accepts both. A throwaway non-root sshd with its own `HostKey`, `AuthorizedKeysFile` and `UsePAM no` is enough. The tests redirect `HOME` there, so `known_hosts` writes never touch your real `~/.ssh`.
 
 ## Architecture
 
 ```
-crates/core/      electerm-core: all non-UI logic. No Tauri dependency, unit-testable.
+crates/core/      terminull-core: all non-UI logic. No Tauri dependency, unit-testable.
   db.rs           JSON document store (electerm's nedb): one file per collection, atomic writes, 0600
   session/        terminal backends as actors: local.rs (pty), telnet.rs, serial.rs (+ ssh.rs)
   ssh.rs          connect/auth chain, known_hosts, jump hosts, port forwards, shell, sftp channel
@@ -92,4 +94,4 @@ Conventions that keep this maintainable:
 
 ## Scripted UI checks (debug builds only)
 
-`ELECTERM_DEV_EVAL=/path/file.js npx tauri dev` evaluates `file.js` in the webview every time the file changes. Dev builds also expose `window.__app = { store, tabs }` and `window.__terminals`. To run it without a visible window on KDE, start a headless compositor with `kwin_wayland --virtual --xwayland --socket t` and launch with `WAYLAND_DISPLAY=t GDK_BACKEND=x11 DISPLAY=:<its X display>`.
+`TERMINULL_DEV_EVAL=/path/file.js npx tauri dev` evaluates `file.js` in the webview every time the file changes. Dev builds also expose `window.__app = { store, tabs }` and `window.__terminals`. To run it without a visible window on KDE, start a headless compositor with `kwin_wayland --virtual --xwayland --socket t` and launch with `WAYLAND_DISPLAY=t GDK_BACKEND=x11 DISPLAY=:<its X display>`.

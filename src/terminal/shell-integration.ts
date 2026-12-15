@@ -36,7 +36,7 @@ function bash () {
     String.raw`else PROMPT_COMMAND+=$'\n__e_prompt_end'`,
     'fi',
     'fi',
-    'export ELECTERM_SHELL_INTEGRATION=1',
+    'export TERMINULL_SHELL_INTEGRATION=1',
     'trap \'__e_pre\' DEBUG',
     'fi',
     'fi'
@@ -51,7 +51,7 @@ function zsh () {
     '__e_precmd() { local c="$?"; [[ -n "$__e_cmd" ]] && builtin printf \'\\e]633;D;%s\\a\' "$c"; __e_cmd=""; builtin printf \'\\e]633;P;Cwd=%s\\a\\e]633;A\\a\' "$(__e_esc "$PWD")"; }',
     'precmd_functions+=(__e_precmd)',
     'preexec_functions+=(__e_preexec)',
-    'export ELECTERM_SHELL_INTEGRATION=1',
+    'export TERMINULL_SHELL_INTEGRATION=1',
     'fi'
   ].join('; ')
 }
@@ -63,7 +63,7 @@ function fish () {
     'function __e_prompt --on-event fish_prompt; printf \'\\e]633;A\\a\\e]633;P;Cwd=%s\\a\' (__e_esc "$PWD"); end',
     'function __e_preexec --on-event fish_preexec; printf \'\\e]633;E;%s\\a\\e]633;C\\a\' (__e_esc "$argv"); end',
     'function __e_postexec --on-event fish_postexec; printf \'\\e]633;D;%s\\a\' $status; end',
-    'set -g ELECTERM_SHELL_INTEGRATION 1',
+    'set -g TERMINULL_SHELL_INTEGRATION 1',
     'end'
   ].join('; ')
 }
@@ -72,7 +72,7 @@ function sh () {
   return [
     'if case "$PS1" in *\'633;P;Cwd=\'*) false;; *) true;; esac',
     'then PS1=\'$(printf "\\033]633;P;Cwd=%s\\a\\033]633;A\\a" "$PWD")\'"${PS1:-# }"',
-    'export ELECTERM_SHELL_INTEGRATION=1',
+    'export TERMINULL_SHELL_INTEGRATION=1',
     'fi'
   ].join('; ')
 }

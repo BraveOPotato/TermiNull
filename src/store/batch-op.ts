@@ -124,7 +124,7 @@ export async function runBatchOp (steps: unknown) {
   setBatch({ status: 'completed', current: '' })
 }
 
-/** `electerm -bo file.json` */
+/** `terminull -bo file.json` */
 export async function runBatchOpFile (path: string) {
   return runBatchOp(JSON.parse(await api.fs.readText('local', path)))
 }

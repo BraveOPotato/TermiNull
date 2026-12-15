@@ -1,4 +1,4 @@
-//! IPC surface. Commands adapt `electerm_core` to the webview: argument
+//! IPC surface. Commands adapt `terminull_core` to the webview: argument
 //! plumbing, plus the per-tab file systems, transfers and pending prompts.
 //! Grouped by domain, mirrored by `src/api.ts`. The app lock is checked once
 //! for every command, in main.rs (`gate_while_locked`).
@@ -7,12 +7,12 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use electerm_core::db::Db;
-use electerm_core::fs::{FileEntry, Fs};
-use electerm_core::session::codec::CodecOptions;
-use electerm_core::session::transfer::{TransferEvent, TransferReply};
-use electerm_core::session::{Output, Prompt, Prompter, SessionOptions, Sessions, serial};
-use electerm_core::{Error, Result, transfer};
+use terminull_core::db::Db;
+use terminull_core::fs::{FileEntry, Fs};
+use terminull_core::session::codec::CodecOptions;
+use terminull_core::session::transfer::{TransferEvent, TransferReply};
+use terminull_core::session::{Output, Prompt, Prompter, SessionOptions, Sessions, serial};
+use terminull_core::{Error, Result, transfer};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use tauri::State;
@@ -26,7 +26,7 @@ pub struct AppState {
     pub transfers: Mutex<HashMap<String, Arc<AtomicBool>>>,
     /// Questions waiting for the user, keyed by prompt id.
     pub prompts: Arc<Mutex<HashMap<String, tokio::sync::oneshot::Sender<Vec<String>>>>>,
-    pub login: electerm_core::secure::LoginPassword,
+    pub login: terminull_core::secure::LoginPassword,
     /// false while a login password is set and not entered yet
     pub unlocked: AtomicBool,
 }
@@ -90,7 +90,7 @@ pub struct AppInfo {
 /// Font families installed on this machine.
 #[tauri::command]
 pub async fn font_families() -> Vec<String> {
-    tauri::async_runtime::spawn_blocking(electerm_core::fonts::families).await.unwrap_or_default()
+    tauri::async_runtime::spawn_blocking(terminull_core::fonts::families).await.unwrap_or_default()
 }
 
 /// Re-register the global hotkey; false keeps the old one (bad or taken accelerator).
@@ -110,7 +110,7 @@ pub fn app_info(app: tauri::AppHandle) -> AppInfo {
     AppInfo {
         platform: std::env::consts::OS,
         home: std::env::home_dir().unwrap_or_default().to_string_lossy().into_owned(),
-        default_shell: electerm_core::session::local::default_shell(),
+        default_shell: terminull_core::session::local::default_shell(),
         version: env!("CARGO_PKG_VERSION"),
         data_dir: app.path().app_config_dir().unwrap_or_default().to_string_lossy().into_owned(),
         argv: std::env::args().skip(1).collect(),
@@ -118,10 +118,10 @@ pub fn app_info(app: tauri::AppHandle) -> AppInfo {
     }
 }
 
-/// `electerm` on PATH: action is status | install | uninstall
+/// `terminull` on PATH: action is status | install | uninstall
 #[tauri::command(async)]
-pub fn install_command(action: String) -> Result<electerm_core::install_command::Status> {
-    use electerm_core::install_command as ic;
+pub fn install_command(action: String) -> Result<terminull_core::install_command::Status> {
+    use terminull_core::install_command as ic;
     Ok(match action.as_str() {
         "install" => ic::install()?,
         "uninstall" => ic::uninstall()?,
@@ -131,45 +131,45 @@ pub fn install_command(action: String) -> Result<electerm_core::install_command:
 
 /// new ssh key pair (rsa generation takes a moment, so off the main thread)
 #[tauri::command(async)]
-pub fn generate_ssh_key(options: electerm_core::keygen::KeygenOptions) -> Result<electerm_core::keygen::Generated> {
-    electerm_core::keygen::generate(options)
+pub fn generate_ssh_key(options: terminull_core::keygen::KeygenOptions) -> Result<terminull_core::keygen::Generated> {
+    terminull_core::keygen::generate(options)
 }
 
 // ---------- settings sync ----------
 
 #[tauri::command]
-pub async fn sync_test(req: electerm_core::sync::Request) -> Result<()> {
-    electerm_core::sync::test(&req).await
+pub async fn sync_test(req: terminull_core::sync::Request) -> Result<()> {
+    terminull_core::sync::test(&req).await
 }
 
 #[tauri::command]
-pub async fn sync_download(req: electerm_core::sync::Request, names: Vec<String>) -> Result<electerm_core::sync::Remote> {
-    electerm_core::sync::download(&req, &names).await
+pub async fn sync_download(req: terminull_core::sync::Request, names: Vec<String>) -> Result<terminull_core::sync::Remote> {
+    terminull_core::sync::download(&req, &names).await
 }
 
 #[tauri::command]
-pub async fn sync_upload(req: electerm_core::sync::Request, files: std::collections::BTreeMap<String, String>) -> Result<()> {
-    electerm_core::sync::upload(&req, &files).await
+pub async fn sync_upload(req: terminull_core::sync::Request, files: std::collections::BTreeMap<String, String>) -> Result<()> {
+    terminull_core::sync::upload(&req, &files).await
 }
 
 /// scrypt is deliberately slow: off the main thread
 #[tauri::command(async)]
 pub fn sync_encrypt(text: String, pass: String) -> String {
-    electerm_core::sync::encrypt(&text, &pass)
+    terminull_core::sync::encrypt(&text, &pass)
 }
 
 #[tauri::command(async)]
 pub fn sync_decrypt(text: String, pass: String) -> Result<String> {
-    electerm_core::sync::decrypt(&text, &pass)
+    terminull_core::sync::decrypt(&text, &pass)
 }
 
 /// size of a local folder, recursively
 #[tauri::command(async)]
 pub fn local_dir_size(path: String) -> u64 {
-    electerm_core::fs::local_dir_size(std::path::Path::new(&path))
+    terminull_core::fs::local_dir_size(std::path::Path::new(&path))
 }
 
-pub const DEEP_LINK_SCHEMES: [&str; 8] = ["ssh", "telnet", "vnc", "rdp", "spice", "serial", "ftp", "electerm"];
+pub const DEEP_LINK_SCHEMES: [&str; 8] = ["ssh", "telnet", "vnc", "rdp", "spice", "serial", "ftp", "terminull"];
 
 /// url scheme handlers: action is status | register | unregister; returns scheme -> registered
 #[tauri::command(async)]
@@ -189,8 +189,8 @@ pub fn deep_link(app: tauri::AppHandle, action: String) -> std::result::Result<s
 
 /// os / hostname / kernel / arch / shell of this machine
 #[tauri::command]
-pub async fn local_info(shell: String) -> electerm_core::local_info::LocalInfo {
-    tauri::async_runtime::spawn_blocking(move || electerm_core::local_info::get(&shell)).await.unwrap_or_default()
+pub async fn local_info(shell: String) -> terminull_core::local_info::LocalInfo {
+    tauri::async_runtime::spawn_blocking(move || terminull_core::local_info::get(&shell)).await.unwrap_or_default()
 }
 
 // ---------- db ----------
@@ -351,7 +351,7 @@ pub fn session_write_binary(st: St, id: String, data: Vec<u8>) -> Result<()> {
 
 /// Serial toolbar: DTR / RTS / break, modem lines, rx view (off the main thread: a break blocks 250ms).
 #[tauri::command(async)]
-pub fn session_serial(st: St, id: String, cmd: electerm_core::session::serial::SerialCmd) -> Result<electerm_core::session::serial::SerialState> {
+pub fn session_serial(st: St, id: String, cmd: terminull_core::session::serial::SerialCmd) -> Result<terminull_core::session::serial::SerialState> {
     st.sessions.serial(&id, cmd)
 }
 
@@ -377,13 +377,13 @@ pub fn serial_list() -> Vec<serial::PortInfo> {
 }
 
 #[tauri::command]
-pub fn ssh_algorithms() -> electerm_core::ssh::Algorithms {
-    electerm_core::ssh::algorithms()
+pub fn ssh_algorithms() -> terminull_core::ssh::Algorithms {
+    terminull_core::ssh::algorithms()
 }
 
 #[tauri::command(async)]
-pub fn ssh_config_hosts() -> Vec<electerm_core::ssh_config::SshConfigHost> {
-    electerm_core::ssh_config::load()
+pub fn ssh_config_hosts() -> Vec<terminull_core::ssh_config::SshConfigHost> {
+    terminull_core::ssh_config::load()
 }
 
 // ---------- file system ----------
@@ -398,7 +398,7 @@ fn fs(st: &AppState, fs_id: &str) -> Result<Fs> {
 
 /// Run a command on an ssh session's connection (separate exec channel); stdout.
 #[tauri::command]
-pub async fn ssh_exec(st: St<'_>, id: String, cmd: String, timeout_ms: Option<u64>) -> Result<electerm_core::ssh::ExecOutput> {
+pub async fn ssh_exec(st: St<'_>, id: String, cmd: String, timeout_ms: Option<u64>) -> Result<terminull_core::ssh::ExecOutput> {
     let conn = st.sessions.ssh_conn(&id).ok_or_else(|| Error::msg("SSH session disconnected"))?;
     let timeout = std::time::Duration::from_millis(timeout_ms.unwrap_or(30_000));
     conn.exec(&cmd, timeout).await
@@ -412,8 +412,8 @@ pub async fn ssh_tunnel(
     id: String,
     command: String,
     tunnel_id: Option<String>,
-    tunnel: Option<electerm_core::ssh::Tunnel>,
-) -> Result<Vec<electerm_core::ssh::TunnelState>> {
+    tunnel: Option<terminull_core::ssh::Tunnel>,
+) -> Result<Vec<terminull_core::ssh::TunnelState>> {
     let conn = st.sessions.ssh_conn(&id).ok_or_else(|| Error::msg("SSH session disconnected"))?;
     match (command.as_str(), tunnel) {
         ("list", _) => {}
@@ -427,8 +427,8 @@ pub async fn ssh_tunnel(
 /// Open the sftp subsystem on an ssh session; returns the remote home dir.
 /// an ftp tab's file system (no terminal); `id` is the tab id
 #[tauri::command]
-pub async fn ftp_open(st: St<'_>, id: String, options: electerm_core::ftp::FtpOptions) -> Result<String> {
-    let f = Fs::Ftp(Arc::new(electerm_core::ftp::Ftp::open(options).await?));
+pub async fn ftp_open(st: St<'_>, id: String, options: terminull_core::ftp::FtpOptions) -> Result<String> {
+    let f = Fs::Ftp(Arc::new(terminull_core::ftp::Ftp::open(options).await?));
     let home = f.home().await?;
     st.sftps.lock().unwrap().insert(id, f);
     Ok(home)

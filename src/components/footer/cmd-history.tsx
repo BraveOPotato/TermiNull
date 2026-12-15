@@ -14,7 +14,7 @@ import { addCmdHistory, clearCmdHistory, deleteCmdHistory, runCmdFromHistory, ru
 import MultiTabRun from './multi-tab-run'
 import { dock, toggleRightPanel } from '../../store/right-panel'
 
-const sortKey = 'electerm-cmd-history-sort-by-frequency'
+const sortKey = 'terminull-cmd-history-sort-by-frequency'
 
 /** the list; `inline` = docked in the right panel, else the footer popover (`close` hides it) */
 export function CmdHistoryContent ({ inline = false, close = () => {} }: { inline?: boolean, close?: () => void }) {

@@ -105,7 +105,7 @@ const common: Group[] = [
   { title: 'advanced', rows: [{ key: 'customCss', multiline: true }, { key: 'debug', label: t('troubleShoot') + ' (DEBUG)' },
       { key: 'disableDeveloperTool', extra: 'Takes effect after a restart.' },
       { key: 'registerDeepLink', render: () => <DeepLinkControl /> },
-      { key: 'installCommand', label: `${t('command')} · electerm (PATH)`, render: () => <InstallCommand /> }
+      { key: 'installCommand', label: `${t('command')} · terminull (PATH)`, render: () => <InstallCommand /> }
     ]
   }
 ]

@@ -12,10 +12,10 @@ const key = 'batch-op-editor-content'
 // cleanup step delete the file the download just produced
 const example = JSON.stringify([
   { name: 'Connect SSH', action: 'connect', params: { host: '192.168.1.100', port: 22, username: 'root', authType: 'password', password: 'your_password' } },
-  { name: 'Create test file', action: 'command', prevDelay: 500, afterDelay: 500, command: 'mkdir -p /tmp/electerm-batch-op && head -c 5000000 /dev/zero > /tmp/electerm-batch-op/test_5m_file.bin' },
-  { name: 'Download file', action: 'sftp_download', afterDelay: 200, remotePath: '/tmp/electerm-batch-op/test_5m_file.bin', localPath: '/tmp/electerm-batch-op-local.bin' },
-  { name: 'Upload it back', action: 'sftp_upload', afterDelay: 200, localPath: '/tmp/electerm-batch-op-local.bin', remotePath: '/tmp/electerm-batch-op/test_5m_file_uploaded.bin' },
-  { name: 'Clean up', action: 'command', command: 'rm -f /tmp/electerm-batch-op/test_5m_file*.bin' }
+  { name: 'Create test file', action: 'command', prevDelay: 500, afterDelay: 500, command: 'mkdir -p /tmp/terminull-batch-op && head -c 5000000 /dev/zero > /tmp/terminull-batch-op/test_5m_file.bin' },
+  { name: 'Download file', action: 'sftp_download', afterDelay: 200, remotePath: '/tmp/terminull-batch-op/test_5m_file.bin', localPath: '/tmp/terminull-batch-op-local.bin' },
+  { name: 'Upload it back', action: 'sftp_upload', afterDelay: 200, localPath: '/tmp/terminull-batch-op-local.bin', remotePath: '/tmp/terminull-batch-op/test_5m_file_uploaded.bin' },
+  { name: 'Clean up', action: 'command', command: 'rm -f /tmp/terminull-batch-op/test_5m_file*.bin' }
 ], null, 2)
 
 export default function BatchOpEditor () {

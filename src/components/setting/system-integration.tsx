@@ -54,11 +54,11 @@ export function InstallCommand () {
         <span className='color-dark'>{s.binDir}</span>
       </Space>
       {s.stale && <div className='pd1b'><WarningOutlined /> This command points somewhere else now. Install again to update it.</div>}
-      {s.blocked && <div className='pd1b'><WarningOutlined /> An electerm command that is not from this app is already there.</div>}
+      {s.blocked && <div className='pd1b'><WarningOutlined /> A terminull command that is not from this app is already there.</div>}
       {s.installed && !s.inPath && <div className='pd1b'><WarningOutlined /> {s.binDir} is not in your PATH. Add it to PATH so the command can be found.</div>}
       <Space>
-        {!s.installed && !s.blocked && <Button type='primary' loading={loading} onClick={() => run(() => api.installCommand('install'), `electerm · ${t('installed')}`)}>{t('install')}</Button>}
-        {(s.installed || s.stale) && <Button danger loading={loading} onClick={() => run(() => api.installCommand('uninstall'), `${t('uninstall')} electerm`)}>{t('uninstall')}</Button>}
+        {!s.installed && !s.blocked && <Button type='primary' loading={loading} onClick={() => run(() => api.installCommand('install'), `terminull · ${t('installed')}`)}>{t('install')}</Button>}
+        {(s.installed || s.stale) && <Button danger loading={loading} onClick={() => run(() => api.installCommand('uninstall'), `${t('uninstall')} terminull`)}>{t('uninstall')}</Button>}
       </Space>
     </div>
   )

@@ -57,7 +57,7 @@ const jsonFilter = [{ name: 'JSON', extensions: ['json'] }]
 /** electerm's quick command export: a plain JSON array. */
 export async function exportQuickCommands () {
   const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')
-  const path = await save({ defaultPath: `electerm-quickCommands-${stamp}.json`, filters: jsonFilter })
+  const path = await save({ defaultPath: `terminull-quickCommands-${stamp}.json`, filters: jsonFilter })
   if (!path) return false
   await api.fs.writeText('local', path, JSON.stringify(get().quickCommands, null, 2))
   return true

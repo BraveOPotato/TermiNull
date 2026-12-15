@@ -85,7 +85,7 @@ mod tests {
 
     #[tokio::test]
     async fn copies_tree_locally() {
-        let base = std::env::temp_dir().join(format!("electerm-tx-{}", uuid::Uuid::new_v4()));
+        let base = std::env::temp_dir().join(format!("terminull-tx-{}", uuid::Uuid::new_v4()));
         let src = base.join("src");
         std::fs::create_dir_all(src.join("sub")).unwrap();
         std::fs::write(src.join("a.txt"), b"hello").unwrap();

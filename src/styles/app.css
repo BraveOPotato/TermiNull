@@ -154,7 +154,7 @@ html.see-through, html.see-through body { background: transparent !important; }
   background: var(--main-dark); border-right: 1px solid var(--border);
 }
 .sidebar-bottom { margin-top: auto; }
-.sidebar-app-logo { border-radius: 5px; background: #17212b; }
+.sidebar-app-logo, .about-logo, .login-logo { border-radius: 5px; background: #17212b; }
 .control-icon-wrap {
   position: relative; display: flex; align-items: center; justify-content: center;
   width: 32px; height: 32px; border-radius: 8px; cursor: pointer;
@@ -328,7 +328,7 @@ button.control-icon-wrap:focus-visible { outline: 2px solid var(--primary); outl
 .transfer-item-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .history-file { max-width: 260px; }
 .about { width: 340px; }
-.about h2 { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--text-light); }
+.about h2 { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--text-light); display: flex; align-items: center; gap: 8px; }
 .about p { margin: 0 0 8px; }
 .about p.color-dark { margin-bottom: 14px; font: 11.5px/1.5 var(--font-mono); word-break: break-all; }
 
@@ -892,7 +892,7 @@ button.footer-btn:focus-visible { outline: 2px solid var(--primary); outline-off
 /* login (storage password) */
 .login-wrap { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--main); }
 .login-box { width: 320px; text-align: center; }
-.login-box h1 { font-weight: 500; color: var(--text-light); }
+.login-box h1 { font-weight: 500; color: var(--text-light); display: flex; align-items: center; justify-content: center; gap: 10px; }
 
 /* ========== popovers, menus ========== */
 .ant-popover .ant-popover-inner { border: 1px solid var(--border-strong); box-shadow: var(--float-shadow); }

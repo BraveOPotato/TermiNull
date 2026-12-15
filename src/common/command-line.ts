@@ -1,26 +1,26 @@
 /**
- * electerm's command line: `electerm [options] [user@host[:port] | protocol://...]`.
+ * terminull's command line: `terminull [options] [user@host[:port] | protocol://...]`.
  * Turns argv (without the program name) into a tab to open. Also used for argv a
  * second instance forwards, and for deep links (which arrive as argv).
  */
 import type { Tab } from '../types'
 import { parseQuickConnect, withoutDangerous } from './quick-connect.ts'
 
-export const HELP = `Usage: electerm [options] sshServer
+export const HELP = `Usage: terminull [options] sshServer
 
 Connect ssh server from command line examples:
-  electerm user@xx.com
-  electerm user@xx.com:22
-  electerm ssh://user:password@xx.com:22
-  electerm --password password --set-env "SECRET=xxx USER=hhhh" user@xx.com:22
-  electerm -l user -P 22 -i /path/to/private-key -pw password xx.com -t "XX Server"
+  terminull user@xx.com
+  terminull user@xx.com:22
+  terminull ssh://user:password@xx.com:22
+  terminull --password password --set-env "SECRET=xxx USER=hhhh" user@xx.com:22
+  terminull -l user -P 22 -i /path/to/private-key -pw password xx.com -t "XX Server"
 
 Other connection types:
-  electerm telnet://192.168.1.1:23
-  electerm serial:///dev/ttyUSB0:115200
-  electerm -tp telnet -opts '{"host":"192.168.1.1","port":23}'
-  electerm -tp serial -opts '{"path":"/dev/ttyUSB0","baudRate":115200}'
-  electerm -tp local -opts '{"title":"local terminal"}'
+  terminull telnet://192.168.1.1:23
+  terminull serial:///dev/ttyUSB0:115200
+  terminull -tp telnet -opts '{"host":"192.168.1.1","port":23}'
+  terminull -tp serial -opts '{"path":"/dev/ttyUSB0","baudRate":115200}'
+  terminull -tp local -opts '{"title":"local terminal"}'
 
 Options:
   -t, --title <name>              title of the new tab

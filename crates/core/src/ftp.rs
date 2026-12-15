@@ -256,10 +256,10 @@ fn entry(f: File) -> FileEntry {
 mod tests {
     use crate::fs::Fs;
 
-    /// needs a server: ELECTERM_FTP_TEST=host:port:user:pass (writes under /electerm-ftp-test)
+    /// needs a server: TERMINULL_FTP_TEST=host:port:user:pass (writes under /terminull-ftp-test)
     #[tokio::test]
     async fn roundtrip() {
-        let Ok(spec) = std::env::var("ELECTERM_FTP_TEST") else { return };
+        let Ok(spec) = std::env::var("TERMINULL_FTP_TEST") else { return };
         let p: Vec<&str> = spec.split(':').collect();
         let opts = super::FtpOptions {
             host: p[0].into(), port: p[1].parse().unwrap(), user: p[2].into(), password: p[3].into(),
@@ -267,7 +267,7 @@ mod tests {
         };
         let fs = Fs::Ftp(std::sync::Arc::new(super::Ftp::open(opts).await.unwrap()));
         let home = fs.home().await.unwrap();
-        let dir = fs.join(&home, "electerm-ftp-test");
+        let dir = fs.join(&home, "terminull-ftp-test");
         fs.mkdir(&dir).await.unwrap();
         fs.mkdir(&fs.join(&dir, "sub")).await.unwrap();
         let f = fs.join(&dir, "sub/x.bin");

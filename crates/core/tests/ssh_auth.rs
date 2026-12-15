@@ -4,8 +4,8 @@
 use std::borrow::Cow;
 use std::sync::{Arc, Mutex};
 
-use electerm_core::session::{Prompt, Prompter};
-use electerm_core::ssh::{self, HopOptions, SshOptions};
+use terminull_core::session::{Prompt, Prompter};
+use terminull_core::ssh::{self, HopOptions, SshOptions};
 use russh::server::{self, Auth, Response};
 
 const HOST_KEY: &str = "-----BEGIN OPENSSH PRIVATE KEY-----
@@ -83,7 +83,7 @@ fn opts(port: u16) -> SshOptions {
 fn isolate_home() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
-        let home = std::env::temp_dir().join(format!("electerm-auth-test-{}", std::process::id()));
+        let home = std::env::temp_dir().join(format!("terminull-auth-test-{}", std::process::id()));
         std::fs::create_dir_all(&home).unwrap();
         // SAFETY: set once before any connection reads HOME.
         unsafe { std::env::set_var("HOME", home) };

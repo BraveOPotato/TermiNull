@@ -1,4 +1,4 @@
-//! electerm-core: everything that is not UI.
+//! terminull-core: everything that is not UI.
 //!
 //! This crate has no knowledge of Tauri. The app crate (`src-tauri`) is a thin
 //! adapter that exposes these APIs as IPC commands. Keep it that way: anything

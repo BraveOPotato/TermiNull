@@ -42,7 +42,7 @@ export default function Keywords ({ value }: { value: Keyword[] }) {
   }
   async function exportFile () {
     const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')
-    const path = await save({ defaultPath: `electerm-keywords-highlight-${stamp}.json` })
+    const path = await save({ defaultPath: `terminull-keywords-highlight-${stamp}.json` })
     if (path) await api.fs.writeText('local', path, JSON.stringify(rows, null, 2))
   }
 

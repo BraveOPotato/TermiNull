@@ -1,7 +1,7 @@
 /** app lock screen shown before any data loads (electerm auth/login.jsx) */
 import { useState } from 'react'
 import { Button, ConfigProvider, Input, theme } from 'antd'
-import { LockOutlined } from '@ant-design/icons'
+import terminullLogo from '../../assets/terminull-tn-monogram.svg'
 import * as api from '../../api'
 import { t } from '../../common/i18n'
 import { applyUiTheme, builtinThemes } from '../../common/themes'
@@ -27,7 +27,7 @@ export default function Login ({ onUnlock }: { onUnlock: () => void }) {
     <ConfigProvider theme={{ algorithm: theme.darkAlgorithm, token: { colorPrimary: ui.primary, colorBgBase: ui.main, colorTextBase: ui.text, borderRadius: 3 } }}>
     <div className='login-wrap'>
       <div className='login-box'>
-        <h1><LockOutlined /> electerm</h1>
+        <h1><img className='login-logo' src={terminullLogo} width={28} height={28} alt='' draggable={false} /> TermiNull</h1>
         <Input.Password
           id='login-password' autoFocus size='large' value={pass} placeholder={t('password')}
           status={failed ? 'error' : undefined}

@@ -16,7 +16,7 @@ import LayoutMenu from './layout-menu'
 import WindowControl from './window-control'
 import type { Tab } from '../../types'
 
-const dragMime = 'application/x-electerm-tab'
+const dragMime = 'application/x-terminull-tab'
 
 /** Black or white text, whichever reads on `color` (#rgb / #rrggbb). */
 function contrast (color: string) {
