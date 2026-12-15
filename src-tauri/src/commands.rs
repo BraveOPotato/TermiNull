@@ -270,18 +270,62 @@ pub async fn session_start(
         let _ = on_prompt.send(PromptEvent { id, options });
         Box::pin(async move { rx.await.unwrap_or_default() })
     });
-    let sink = Arc::new(move |out: Output| match out {
-        Output::Data(d) => {
-            let _ = on_data.send(InvokeResponseBody::Raw(d));
-        }
-        Output::Closed(reason) => {
-            let _ = on_close.send(reason);
-        }
-        Output::Transfer(e) => {
-            let _ = on_transfer.send(e);
-        }
+    // Every channel message is a webview eval (plus a fetch over 1 KiB) on
+    // the UI thread, so a flood of small pty reads would starve rendering:
+    // one thread per session merges output on the way (see `pump`).
+    let (tx, rx) = std::sync::mpsc::channel::<Output>();
+    std::thread::spawn(move || {
+        pump(
+            rx,
+            |buf| on_data.send(InvokeResponseBody::Raw(buf)).is_ok(),
+            |out| match out {
+                Output::Closed(reason) => {
+                    let _ = on_close.send(reason);
+                }
+                Output::Transfer(e) => {
+                    let _ = on_transfer.send(e);
+                }
+                Output::Data(_) => {}
+            },
+            std::time::Duration::from_millis(4),
+        )
+    });
+    let sink = Arc::new(move |out: Output| {
+        let _ = tx.send(out);
     });
     st.sessions.start(id, opts, codec, sink, prompter).await
+}
+
+/// Forwards session output in order, merging data chunks that queued up. The
+/// first chunk after a quiet spell goes out at once (typing echo stays
+/// instant); while output keeps coming, at most one data message per `gap`.
+/// Stops when `data` reports the receiver gone or every sender is dropped.
+fn pump(rx: std::sync::mpsc::Receiver<Output>, mut data: impl FnMut(Vec<u8>) -> bool, mut other: impl FnMut(Output), gap: std::time::Duration) {
+    const MAX: usize = 4 << 20;
+    let mut next = rx.recv().ok();
+    while let Some(out) = next.take() {
+        if let Output::Data(mut buf) = out {
+            while buf.len() < MAX {
+                match rx.try_recv() {
+                    Ok(Output::Data(d)) => buf.extend_from_slice(&d),
+                    Ok(o) => {
+                        next = Some(o);
+                        break;
+                    }
+                    Err(_) => break,
+                }
+            }
+            if !data(buf) {
+                return;
+            }
+            std::thread::sleep(gap);
+        } else {
+            other(out);
+        }
+        if next.is_none() {
+            next = rx.recv().ok();
+        }
+    }
 }
 
 #[tauri::command]
@@ -336,7 +380,7 @@ pub fn session_close(st: St, id: String) {
     st.sftps.lock().unwrap().remove(&id);
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn serial_list() -> Vec<serial::PortInfo> {
     serial::list_ports()
 }
@@ -346,7 +390,7 @@ pub fn ssh_algorithms() -> electerm_core::ssh::Algorithms {
     electerm_core::ssh::algorithms()
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn ssh_config_hosts() -> Vec<electerm_core::ssh_config::SshConfigHost> {
     electerm_core::ssh_config::load()
 }
@@ -472,7 +516,7 @@ pub async fn fs_write_text(st: St<'_>, fs_id: String, path: String, text: String
 }
 
 /// Append to a local text file, creating it and its folders (session logs).
-#[tauri::command]
+#[tauri::command] // sync: appends must keep their order
 pub fn log_append(path: String, text: String) -> Result<()> {
     use std::io::Write;
     let path = std::path::Path::new(&path);
@@ -513,5 +557,31 @@ pub async fn transfer_start(
 pub fn transfer_cancel(st: St, id: String) {
     if let Some(c) = st.transfers.lock().unwrap().get(&id) {
         c.store(true, Ordering::Relaxed);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pump_merges_data_and_keeps_order() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        for o in [Output::Data(b"a".to_vec()), Output::Data(b"b".to_vec()), Output::Closed(None), Output::Data(b"c".to_vec())] {
+            tx.send(o).unwrap();
+        }
+        drop(tx);
+        let mut seen = vec![];
+        let log = std::cell::RefCell::new(&mut seen);
+        pump(
+            rx,
+            |d| {
+                log.borrow_mut().push(String::from_utf8(d).unwrap());
+                true
+            },
+            |o| log.borrow_mut().push(format!("{}", matches!(o, Output::Closed(None)))),
+            std::time::Duration::ZERO,
+        );
+        assert_eq!(seen, ["ab", "true", "c"]);
     }
 }
