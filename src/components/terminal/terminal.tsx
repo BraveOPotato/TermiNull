@@ -57,6 +57,28 @@ interface Props {
   visible: boolean
 }
 
+/** css cell size by font, from terminals already on screen */
+const cellSizes = new Map<string, { width: number, height: number }>()
+const cellKey = (family: string, size: number) => `${family}|${size}|${devicePixelRatio}`
+
+function rememberCellSize (term: Terminal, family: string, size: number) {
+  // private, like FitAddon's own use of it
+  const cell = (term as unknown as { _core: { _renderService: { dimensions: { css: { cell: { width: number, height: number } } } } } })
+    ._core._renderService.dimensions.css.cell
+  if (cell.width && cell.height) cellSizes.set(cellKey(family, size), { ...cell })
+}
+
+/** FitAddon's arithmetic ahead of term.open(), when this font was measured before */
+function initialSize (box: HTMLElement, family: string, size: number, scrollback: number) {
+  const cell = cellSizes.get(cellKey(family, size))
+  if (!cell) return {}
+  const st = getComputedStyle(box)
+  const width = parseInt(st.width) - (scrollback === 0 ? 0 : 14) // xterm's DEFAULT_SCROLL_BAR_WIDTH
+  const height = parseInt(st.height)
+  if (!(width > 0 && height > 0)) return {}
+  return { cols: Math.max(2, Math.floor(width / cell.width)), rows: Math.max(1, Math.floor(height / cell.height)) }
+}
+
 /** `<dataDir>/session_logs`, electerm's default log folder. */
 export const logDir = () => get().config.sessionLogPath || get().appInfo.dataDir + '/session_logs'
 
@@ -69,6 +91,10 @@ export default function TerminalView ({ tab, visible }: Props) {
   const stampRef = useRef<boolean | null>(null)
   const keepaliveRef = useRef<Keepalive | null>(null)
   const injectRef = useRef<(() => void) | null>(null)
+  /** config changed while hidden (applied when shown) */
+  const optionsStale = useRef(false)
+  /** the xterm theme in use, as JSON */
+  const lastTheme = useRef('')
   // fit to the box, then repaint: the WebGL canvas is cleared on resize and
   // would otherwise stay blank until the next output arrives
   const refit = () => {
@@ -105,9 +131,17 @@ export default function TerminalView ({ tab, visible }: Props) {
   // create terminal + session once per mount
   useEffect(() => {
     const cfg = get().config
+    const theme = termTheme()
+    lastTheme.current = JSON.stringify(theme)
+    const fontSize = tab.fontSize || cfg.fontSize
+    const fontFamily = tab.fontFamily || cfg.fontFamily
+    // born at its final size when this font was measured before: fit() then
+    // has nothing to redo, and the shell can start before xterm's DOM exists
+    const size = initialSize(box.current!, fontFamily, fontSize, cfg.scrollback)
     const term = new Terminal({
-      fontSize: tab.fontSize || cfg.fontSize,
-      fontFamily: tab.fontFamily || cfg.fontFamily,
+      ...size,
+      fontSize,
+      fontFamily,
       scrollback: cfg.scrollback,
       cursorBlink: cfg.cursorBlink,
       cursorStyle: cfg.cursorStyle,
@@ -115,7 +149,7 @@ export default function TerminalView ({ tab, visible }: Props) {
       rightClickSelectsWord: cfg.rightClickSelectsWord,
       scrollOnEraseInDisplay: cfg.scrollOnEraseInDisplay,
       screenReaderMode: cfg.screenReaderMode,
-      theme: termTheme(),
+      theme,
       allowProposedApi: true,
       allowTransparency: true,
       macOptionIsMeta: true
@@ -131,20 +165,27 @@ export default function TerminalView ({ tab, visible }: Props) {
     }))
     const serialize = new SerializeAddon()
     term.loadAddon(serialize)
-    term.open(box.current!)
     // restoreTerminalSessionOnReload: the old screen first (see store/tabs reloadTab)
     const restored = tab.reloadState
     if (restored?.screen) term.write(restored.screen + '\r\n')
-    if (cfg.rendererType === 'canvas') {
-      try {
-        const gl = new WebglAddon()
-        gl.onContextLoss(() => gl.dispose())
-        term.loadAddon(gl)
-      } catch { /* falls back to DOM renderer */ }
-    }
-    fit.fit()
     termRef.current = term
     fitRef.current = fit
+    /** DOM + renderer; runs after the session is started (see below) */
+    const mount = () => {
+      term.open(box.current!)
+      if (cfg.rendererType === 'canvas') {
+        try {
+          const gl = new WebglAddon()
+          gl.onContextLoss(() => gl.dispose())
+          term.loadAddon(gl)
+        } catch { /* falls back to DOM renderer */ }
+      }
+      fit.fit()
+      rememberCellSize(term, fontFamily, fontSize)
+    }
+    // first terminal of this font: measure before starting the shell
+    const mountLate = !!size.cols
+    if (!mountLate) mount()
 
     const id = tab.id
     let alive = true
@@ -204,6 +245,7 @@ export default function TerminalView ({ tab, visible }: Props) {
     const injector = new Injector(s => term.write(s, written))
     const decoder = new TextDecoder()
     const opts = sessionOptions(tab, cfg, term.cols, term.rows)
+    const startSize = [term.cols, term.rows]
 
     /**
      * Type the shell integration once, when something needs it (sftp follow;
@@ -356,6 +398,8 @@ export default function TerminalView ({ tab, visible }: Props) {
       .finally(() => alive && setPrompts([])) // the backend gave up waiting
       .then(() => {
         if (!alive) return
+        // a resize while it connected reached no session yet
+        if (term.cols !== startSize[0] || term.rows !== startSize[1]) api.sessionResize(id, term.cols, term.rows).catch(() => {})
         updateTab(id, { status: 'success', error: undefined, shareFrom: undefined, reloadState: undefined })
         // local tabs started there already (session options)
         if (restored?.cwd && tab.type !== 'local') {
@@ -369,6 +413,8 @@ export default function TerminalView ({ tab, visible }: Props) {
         }
       })
       .catch(e => onClose(String(e)))
+    // the shell starts (backend threads) while xterm builds its DOM here
+    if (mountLate) mount()
 
     return () => {
       alive = false
@@ -405,28 +451,46 @@ export default function TerminalView ({ tab, visible }: Props) {
     return () => ob.disconnect()
   }, [])
 
+  // live config / theme updates. A hidden terminal only notes them: a new font
+  // or theme re-measures and reflows the whole scrollback (~50ms a terminal),
+  // so it is done once, when the terminal is shown again.
+  function applyOptions () {
+    const term = termRef.current
+    if (!term) return
+    optionsStale.current = false
+    const cfg = get().config
+    const tb = get().tabs.find(x => x.id === tab.id) ?? tab
+    term.options.fontSize = tb.fontSize || cfg.fontSize
+    term.options.fontFamily = tb.fontFamily || cfg.fontFamily
+    term.options.cursorBlink = cfg.cursorBlink
+    term.options.cursorStyle = cfg.cursorStyle
+    term.options.scrollback = cfg.scrollback
+    term.options.rightClickSelectsWord = cfg.rightClickSelectsWord
+    term.options.scrollOnEraseInDisplay = cfg.scrollOnEraseInDisplay
+    term.options.screenReaderMode = cfg.screenReaderMode
+    // a theme object always counts as new to xterm (full repaint): only on a real change
+    const theme = termTheme()
+    const key = JSON.stringify(theme)
+    if (key !== lastTheme.current) {
+      lastTheme.current = key
+      term.options.theme = theme
+    }
+    refit()
+  }
+  const visibleRef = useRef(visible)
+  visibleRef.current = visible
+  useEffect(() => {
+    if (visibleRef.current) applyOptions()
+    else optionsStale.current = true
+  }, [config, themeId, userThemes, tab.terminalBackground, tab.fontSize, tab.fontFamily])
+
   useEffect(() => {
     if (visible) {
-      refit()
+      if (optionsStale.current) applyOptions()
+      else refit()
       termRef.current?.focus()
     }
   }, [visible])
-
-  // live config / theme updates
-  useEffect(() => {
-    const term = termRef.current
-    if (!term) return
-    term.options.fontSize = tab.fontSize || config.fontSize
-    term.options.fontFamily = tab.fontFamily || config.fontFamily
-    term.options.cursorBlink = config.cursorBlink
-    term.options.cursorStyle = config.cursorStyle
-    term.options.scrollback = config.scrollback
-    term.options.rightClickSelectsWord = config.rightClickSelectsWord
-    term.options.scrollOnEraseInDisplay = config.scrollOnEraseInDisplay
-    term.options.screenReaderMode = config.screenReaderMode
-    term.options.theme = termTheme()
-    refit()
-  }, [config, themeId, userThemes, tab.terminalBackground, tab.fontSize, tab.fontFamily])
 
   /** Over 500 chars asks first, unless disableConfirmForLargeClipboardContent. */
   async function paste (confirmed = false) {
