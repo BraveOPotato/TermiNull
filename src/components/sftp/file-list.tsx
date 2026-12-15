@@ -3,6 +3,7 @@
  * Works on any fs id ("local" or an ssh session id).
  */
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { Button, Dropdown, Input, Modal, Spin, Tooltip, message, type MenuProps } from 'antd'
 import {
   DownOutlined, PlusOutlined,
@@ -70,6 +71,45 @@ const Row = memo(function Row ({ f, selected, on }: { f: FileEntry, selected: bo
   )
 })
 
+/** .sftp-item height in app.css */
+const rowH = 28
+/** rows rendered beyond each edge of the viewport */
+const overscan = 12
+
+/**
+ * Only the rows in view (plus a margin) are in the DOM. A 3000-file folder
+ * otherwise took ~400ms to show, ~175ms every time its tab came back into
+ * view, and ~25ms per scroll step (content-visibility does not help in
+ * WebKitGTK). `before` = height above the first row (the ".." row).
+ */
+function VirtualRows ({ rows, selected, on, scroller, before }: {
+  rows: FileEntry[], selected: Set<string>, on: RowEvents, scroller: React.RefObject<HTMLDivElement | null>, before: number
+}) {
+  const [top, setTop] = useState(0)
+  const [height, setHeight] = useState(0)
+  useEffect(() => {
+    const el = scroller.current!
+    // scroll events come once a frame; render the new rows before that frame paints
+    const onScroll = () => flushSync(() => setTop(el.scrollTop))
+    const ro = new ResizeObserver(() => setHeight(el.clientHeight))
+    el.addEventListener('scroll', onScroll, { passive: true })
+    ro.observe(el)
+    return () => { el.removeEventListener('scroll', onScroll); ro.disconnect() }
+  }, [])
+  // hidden (height 0): still fill a window's height, so showing it again needs no second pass
+  const view = height || innerHeight
+  const first = Math.max(0, Math.floor((top - before) / rowH) - overscan)
+  const last = Math.min(rows.length, Math.ceil((top - before + view) / rowH) + overscan)
+  // one sizer of constant height; only the window of rows inside it moves
+  return (
+    <div style={{ height: rows.length * rowH }}>
+      <div style={{ transform: `translateY(${first * rowH}px)` }}>
+        {rows.slice(first, last).map(f => <Row key={f.name} f={f} selected={selected.has(f.name)} on={on} />)}
+      </div>
+    </div>
+  )
+}
+
 export default function FileList ({ side, tab, onPath, onTransfer, onDropFrom, onOsDrop }: Props) {
   const { fsId, path, type } = side
   const tabId = tab.id
@@ -89,6 +129,7 @@ export default function FileList ({ side, tab, onPath, onTransfer, onDropFrom, o
   const [info, setInfo] = useState<{ file: FileEntry, edit: boolean } | null>(null)
   const [compare, setCompare] = useState<[FileEntry, FileEntry] | null>(null)
   const panel = useRef<HTMLDivElement>(null)
+  const body = useRef<HTMLDivElement>(null)
   // breadcrumbs until clicked, then a text field
   const [editingPath, setEditingPath] = useState(false)
   /** the row a context menu was opened on; null = the list background */
@@ -150,6 +191,7 @@ export default function FileList ({ side, tab, onPath, onTransfer, onDropFrom, o
   }, [list, showHidden, sort, keyword])
 
   const selEntries = () => rows.filter(r => selected.includes(r.name))
+  const hasParent = parentDir(path, fsId) !== path
 
   function click (e: React.MouseEvent, f: FileEntry) {
     if (e.shiftKey && lastClicked) {
@@ -289,7 +331,13 @@ export default function FileList ({ side, tab, onPath, onTransfer, onDropFrom, o
           const next = Math.max(0, Math.min(rows.length - 1, cur < 0 ? 0 : cur + (e.key === 'ArrowDown' ? 1 : -1)))
           const name = rows[next].name
           setSelected(e.shiftKey ? [...selected.filter(n => n !== name), name] : [name])
-          panel.current?.querySelectorAll('.sftp-item:not(.sftp-item-parent)')[next]?.scrollIntoView({ block: 'nearest' })
+          // rows are virtual: scroll by arithmetic, not scrollIntoView
+          const el = body.current
+          if (el) {
+            const y = parseFloat(getComputedStyle(el).paddingTop) + (hasParent ? rowH : 0) + next * rowH
+            if (y < el.scrollTop) el.scrollTop = y
+            else if (y + rowH > el.scrollTop + el.clientHeight) el.scrollTop = y + rowH - el.clientHeight
+          }
           return
         }
         if (e.key === 'Delete' && selected.length) onMenu('del')
@@ -368,16 +416,16 @@ export default function FileList ({ side, tab, onPath, onTransfer, onDropFrom, o
         }}
         trigger={['contextMenu']}
       >
-        <div className='sftp-table-body' onContextMenuCapture={() => setCtxFile(null)} onClick={e => { if (e.target === e.currentTarget) setSelected([]) }}>
+        <div ref={body} className='sftp-table-body' onContextMenuCapture={() => setCtxFile(null)} onClick={e => { if (e.target === e.currentTarget) setSelected([]) }}>
           <Spin spinning={loading}>
             {/* ".." row (electerm has one): double-click goes to the parent folder */}
-            {parentDir(path, fsId) !== path && (
+            {hasParent && (
               <div className='sftp-item sftp-item-parent' title={t('goParent')} onDoubleClick={() => onPath(parentDir(path, fsId))} onClick={() => setSelected([])}>
                 <div className='sftp-col col-name'><ArrowUpOutlined className='file-icon parent' /><span className='sftp-name sftp-dir-name'>..</span></div>
               </div>
             )}
             {rows.length === 0 && !loading && <div className='pd2 color-dark'>{t('noData')}</div>}
-            {rows.map(f => <Row key={f.name} f={f} selected={selectedSet.has(f.name)} on={rowEvents} />)}
+            <VirtualRows rows={rows} selected={selectedSet} on={rowEvents} scroller={body} before={hasParent ? rowH : 0} />
           </Spin>
         </div>
       </Dropdown>

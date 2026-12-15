@@ -658,8 +658,6 @@ button.type-tab:focus-visible { outline: 2px solid var(--primary); outline-offse
 }
 .sftp-table-body { flex: 1; min-height: 0; overflow: auto; padding-top: 2px; }
 .sftp-item { height: 28px; cursor: default; transition: background-color .08s; }
-/* offscreen rows of a big folder skip style, layout and paint */
-.sftp-table-body .sftp-item { content-visibility: auto; contain-intrinsic-size: auto 28px; }
 .sftp-item:has(.sftp-dir-name) { cursor: pointer; }
 .sftp-item:hover:not(.selected) { background: var(--hover-bg); }
 .sftp-item.selected { background: var(--selected-bg); color: var(--text-light); box-shadow: inset 2px 0 0 var(--primary); }
