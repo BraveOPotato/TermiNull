@@ -2,7 +2,7 @@
  * Right side panel (electerm side-panel-r): an overlay above the footer, or,
  * pinned, a dock the main area makes room for. Holds the terminal info.
  */
-import { useEffect, useRef } from 'react'
+import { Activity, useEffect, useRef } from 'react'
 import { BarChartOutlined, CloseOutlined, HistoryOutlined, PushpinOutlined, ThunderboltOutlined } from '@ant-design/icons'
 import { t } from '../../common/i18n'
 import { set, useStore } from '../../store'
@@ -51,8 +51,6 @@ export default function RightPanel () {
     return () => document.removeEventListener('keydown', onKey)
   }, [visible])
 
-  if (!visible) return null
-
   function drag (e: React.MouseEvent) {
     e.preventDefault()
     const x0 = e.clientX
@@ -77,17 +75,21 @@ export default function RightPanel () {
     set({ rightPanelPinned: !pinned })
   }
 
+  // hidden = pre-rendered at idle priority and kept, with effects (monitor polling) off:
+  // opening only reveals it instead of mounting the whole panel
   return (
-    <div ref={ref} className={'right-side-panel' + (pinned ? ' right-side-panel-pinned' : '')} style={{ width }}>
-      <div className='right-side-panel-drag' onMouseDown={drag} />
-      <div className='right-panel-title'>
-        <span className='right-panel-title-text'><Title /></span>
-        <PushpinOutlined className={'right-side-panel-controls' + (pinned ? ' pinned' : '')} role='button' tabIndex={0} title={t('pin')} onClick={togglePin} />
-        <CloseOutlined className='right-side-panel-controls' role='button' tabIndex={0} title={t('close')} onClick={() => set({ rightPanelVisible: false })} />
+    <Activity mode={visible ? 'visible' : 'hidden'}>
+      <div ref={ref} className={'right-side-panel' + (pinned ? ' right-side-panel-pinned' : '')} style={{ width }}>
+        <div className='right-side-panel-drag' onMouseDown={drag} />
+        <div className='right-panel-title'>
+          <span className='right-panel-title-text'><Title /></span>
+          <PushpinOutlined className={'right-side-panel-controls' + (pinned ? ' pinned' : '')} role='button' tabIndex={0} title={t('pin')} onClick={togglePin} />
+          <CloseOutlined className='right-side-panel-controls' role='button' tabIndex={0} title={t('close')} onClick={() => set({ rightPanelVisible: false })} />
+        </div>
+        <div className='right-side-panel-content'>
+          <Content />
+        </div>
       </div>
-      <div className='right-side-panel-content'>
-        <Content />
-      </div>
-    </div>
+    </Activity>
   )
 }
