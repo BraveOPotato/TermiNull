@@ -12,8 +12,8 @@ import { t } from '../../common/i18n'
 import { defaultBookmarkGroupId } from '../../common/constants'
 import { uid } from '../../common/uid'
 import { get, useStore } from '../../store'
-import { bookmarksUnder, groupOfBookmark, rootGroups, saveBookmark, saveFolder } from '../../store/data'
-import { applyInherited, cleanDefaults, folderDefaults, isUnset, parentDefaults, same, stripInherited } from '../../common/inherit'
+import { bookmarksUnder, folderFormValues, groupOfBookmark, inheritedFrom, rootGroups, saveBookmark, saveFolder } from '../../store/bookmarks'
+import { applyInherited, folderDefaults, isUnset, parentDefaults, same } from '../../common/inherit'
 import { addTab } from '../../store/tabs'
 import { forms, defaults, type Field } from './config'
 import TriggerEditor from '../triggers/editor'
@@ -284,11 +284,11 @@ export default function BookmarkForm ({ bookmark, group, groupId, onSaved, title
     form.resetFields()
     if (group) {
       setType(group.defaults?.type || 'ssh')
-      form.setFieldsValue({ ...applyInherited(group.defaults || {}, parentDefaults(get().bookmarkGroups, group.id)), folderTitle: group.title })
+      form.setFieldsValue({ ...folderFormValues(group), folderTitle: group.title })
       return
     }
     const cat = (bookmark && groupOfBookmark(bookmark.id)?.id) || groupId || defaultBookmarkGroupId
-    const inh = folderDefaults(get().bookmarkGroups, cat)
+    const inh = inheritedFrom(cat)
     const ty = bookmark?.type || get().bookmarkGroups.find(g => g.id === cat)?.defaults?.type || 'ssh'
     setType(ty)
     shownInherited.current = inh
@@ -304,7 +304,7 @@ export default function BookmarkForm ({ bookmark, group, groupId, onSaved, title
   function onValuesChange (changed: { category?: string }) {
     if (group || !('category' in changed) || !inherit) return
     const prev = shownInherited.current as Record<string, unknown>
-    const next = folderDefaults(get().bookmarkGroups, changed.category) as Record<string, unknown>
+    const next = inheritedFrom(changed.category) as Record<string, unknown>
     const cur = { ...form.getFieldsValue(true), color: toHex(form.getFieldValue('color')) }
     const patch: Record<string, unknown> = {}
     for (const k of new Set([...Object.keys(prev), ...Object.keys(next)])) {
@@ -333,7 +333,7 @@ export default function BookmarkForm ({ bookmark, group, groupId, onSaved, title
     const { category, color, folderTitle, ...rest } = v
     if (group) {
       const save = async (all: boolean) => {
-        await saveFolder(group.id, { title: folderTitle?.trim() || group.title, defaults: cleanDefaults(stripInherited({ ...rest, color: toHex(color), type }, parentDefaults(get().bookmarkGroups, group.id))) }, all)
+        await saveFolder(group.id, folderTitle?.trim() || group.title, { ...rest, color: toHex(color), type }, all)
         message.success(t('saved'))
         onSaved('g:' + group.id)
       }
@@ -352,7 +352,7 @@ export default function BookmarkForm ({ bookmark, group, groupId, onSaved, title
       id: bookmark?.id || uid()
     }
     if (mode !== 'connect') {
-      await saveBookmark(stripInherited(b, folderDefaults(get().bookmarkGroups, category)), category)
+      await saveBookmark(b, category)
       message.success(t('saved'))
       onSaved(b.id)
     }

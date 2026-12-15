@@ -3,7 +3,7 @@ import { Button, Form, Tag, message } from 'antd'
 import { t } from '../../common/i18n'
 import { useStore } from '../../store'
 import { addItem, delItems, editItem } from '../../store/data'
-import { emptyTrigger, validateTriggers } from '../terminal/triggers'
+import { emptyTrigger, validateTriggers } from '../../terminal/triggers'
 import TriggerForm, { toTrigger } from '../triggers/form'
 import ListEditor, { EditorActions } from './list-editor'
 

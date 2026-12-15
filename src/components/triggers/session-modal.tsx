@@ -11,7 +11,7 @@ import { set, useStore } from '../../store'
 import { editItem } from '../../store/data'
 import { updateTab } from '../../store/tabs'
 import { effectiveTriggers } from '../../store/triggers'
-import { normalizeTrigger, validateTriggers } from '../terminal/triggers'
+import { normalizeTrigger, validateTriggers } from '../../terminal/triggers'
 import { openSetting } from '../setting/open'
 import TriggerEditor, { TriggerRow } from './editor'
 

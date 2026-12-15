@@ -6,7 +6,7 @@
  * `connect` opens an ssh tab that later steps act on.
  */
 import * as api from '../api'
-import { terminals } from '../components/terminal/registry'
+import { sessions } from '../terminal/session'
 import { get, set, useStore } from './index'
 import { addTab } from './tabs'
 import { addTransfers } from './transfers'
@@ -88,7 +88,7 @@ async function step (s: BatchStep) {
       break
     case 'command': {
       if (!tabId) throw new Error('No active tab. Please connect first.')
-      const h = await waitFor(() => terminals.get(tabId), 10_000, 'Terminal')
+      const h = await waitFor(() => sessions.get(tabId), 10_000, 'Terminal')
       h.input(String(p.command ?? '') + '\r')
       break
     }

@@ -6,25 +6,9 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useStore } from '../../store'
 import * as api from '../../api'
-import type { Config, Tab, TermBg } from '../../types'
+import type { Tab } from '../../types'
 
-export const noBg = '[🚫]'
-export const textBg = '[📝]'
-
-export const bgKeys = [
-  'terminalBackgroundImagePath', 'terminalBackgroundCoverMode', 'terminalBackgroundFilterOpacity',
-  'terminalBackgroundFilterBlur', 'terminalBackgroundFilterBrightness', 'terminalBackgroundFilterGrayscale',
-  'terminalBackgroundFilterContrast', 'terminalBackgroundText', 'terminalBackgroundTextSize',
-  'terminalBackgroundTextColor', 'terminalBackgroundTextFontFamily'
-] as const
-
-/** Same `tab.x || global.x` fallback as electerm. */
-export function resolveBg (config: Config, own?: Partial<TermBg>): TermBg {
-  return Object.fromEntries(bgKeys.map(k => [k, own?.[k] || config[k]])) as unknown as TermBg
-}
-
-/** True when the terminal must paint a transparent background. */
-export const bgActive = (path: string) => !!path && path !== noBg
+import { noBg, textBg, resolveBg } from '../../terminal/background'
 
 const isWeb = (p: string) => /^(https?|data|blob):/.test(p)
 const special = (p: string) => !p || p === noBg || p === textBg || p === 'index' || p === 'randomShape'

@@ -13,7 +13,7 @@ import { get, useStore } from '../../store'
 import { editItem, updateConfig } from '../../store/data'
 import { updateTab } from '../../store/tabs'
 import type { Tab } from '../../types'
-import { terminals } from '../terminal/registry'
+import { sessions } from '../../terminal/session'
 import Details, { ItemFilter } from './details'
 import { INFO_PANEL_ITEM_IDS, ITEM_GROUP, infoPanelItems } from './model'
 import { emptySnapshot, refreshWatcher, useMonitor, useWatchers } from './monitor'
@@ -39,14 +39,14 @@ export const watcherLabels = (ws: Watcher[]) => Object.fromEntries(ws.map(w => [
 function Base ({ tab, watchers, showFilter }: { tab: Tab, watchers: Watcher[], showFilter: boolean }) {
   const terminalInfos = useStore(s => s.config.terminalInfos)
   const [, rerender] = useReducer(x => x + 1, 0)
-  const log = terminals.get(tab.id)?.log
+  const session = sessions.get(tab.id)
   // the terminal registers after mount: look again shortly
   useEffect(() => {
-    if (log) return
+    if (session) return
     const timer = setTimeout(rerender, 200)
     return () => clearTimeout(timer)
   })
-  const path = log?.path() || ''
+  const path = session?.logPath || ''
 
   function toggleItem (id: string) {
     if (watchers.some(w => w.id === id)) return setWatcherEnabled(tab, id)
@@ -62,14 +62,14 @@ function Base ({ tab, watchers, showFilter }: { tab: Tab, watchers: Watcher[], s
         <span className='terminal-info-id-value'>{tab.id}</span>
         <button type='button' className='icon-btn' title={t('copy')} aria-label={`${t('copy')} ${t('sessionId')}`} onClick={() => writeText(tab.id).then(() => message.success(t('copied')))}><CopyOutlined /></button>
       </div>
-      {log && (
+      {session && (
         <div className='pd1b'>
           <label className='mg2r'>
-            <Switch checked={!!path} onChange={on => { if (on) log.start(); else log.stop(); rerender() }} /> {t('saveTerminalLogToFile')}
+            <Switch checked={!!path} onChange={on => { if (on) session.startLog(); else session.stopLog(); rerender() }} /> {t('saveTerminalLogToFile')}
           </label>
           {path && (
             <label>
-              <Switch checked={log.stamp()} onChange={v => { log.setStamp(v); rerender() }} /> {t('addTimeStampToTermLog')}
+              <Switch checked={session.logTimestamp} onChange={v => { session.logTimestamp = v; rerender() }} /> {t('addTimeStampToTermLog')}
             </label>
           )}
         </div>

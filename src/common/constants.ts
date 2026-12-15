@@ -1,4 +1,6 @@
 export const defaultBookmarkGroupId = 'default'
+/** electerm's stock bookmark/folder color: counts as no color */
+export const noColor = '#0088cc'
 export const footerHeight = 36
 export const tabsHeight = 36
 export const sidebarWidth = 43

@@ -18,7 +18,7 @@ Linux needs the usual Tauri deps (webkit2gtk-4.1, libsoup-3, openssl, libudev).
 
 ```sh
 cargo test -p electerm-core                              # unit tests (db, telnet, pty, transfer, ssh config)
-node --experimental-strip-types src/common/quick-connect.test.ts
+npm test                                                  # frontend self-checks (src/**/*.test.ts)
 npx tsc --noEmit                                          # frontend types
 cargo clippy --workspace --all-targets
 ```

@@ -3,7 +3,9 @@ import { open, save } from '@tauri-apps/plugin-dialog'
 import * as api from '../api'
 import { uid } from '../common/uid'
 import { parseQuickConnect } from '../common/quick-connect'
-import { addItem, editItem, saveBookmark } from './data'
+import { addItem, updateItems } from './data'
+import { placeBookmark } from '../common/bookmark-groups'
+import { saveBookmark } from './bookmarks'
 import { get, set } from './index'
 import { defaultBookmarkGroupId } from '../common/constants'
 import type { Bookmark, BookmarkGroup, Hop, QuickCommand } from '../types'
@@ -24,24 +26,29 @@ export async function importBookmarks () {
   const bookmarks = (data.bookmarks || []).filter(b => b?.id).map(b => ({ ...b, type: b.type || 'ssh' }))
   const merged = new Map(get().bookmarks.map(b => [b.id, b]))
   bookmarks.forEach(b => merged.set(b.id, b))
-  set({ bookmarks: [...merged.values()] })
-  await api.db.upsert('bookmarks', bookmarks)
-  for (const g of data.bookmarkGroups || []) {
-    const cur = get().bookmarkGroups.find(x => x.id === g.id)
-    if (!cur) {
-      await addItem('bookmarkGroups', g)
-      continue
-    }
-    await editItem('bookmarkGroups', g.id, {
-      bookmarkIds: [...new Set([...cur.bookmarkIds, ...g.bookmarkIds])],
-      bookmarkGroupIds: [...new Set([...(cur.bookmarkGroupIds || []), ...(g.bookmarkGroupIds || [])])]
-    })
+  await updateItems('bookmarks', [...merged.values()])
+  // imported folders are merged into ours; a bookmark an imported folder lists moves there
+  const imported = (data.bookmarkGroups || []).filter(g => g?.id)
+  const claimed = new Map(imported.flatMap(g => (g.bookmarkIds || []).map(id => [id, g.id] as const)))
+  let groups = get().bookmarkGroups
+  for (const g of imported) {
+    const cur = groups.find(x => x.id === g.id)
+    groups = !cur
+      ? [...groups, { ...g, bookmarkIds: g.bookmarkIds || [] }]
+      : groups.map(x => x !== cur ? x : {
+        ...cur,
+        bookmarkIds: [...new Set([...cur.bookmarkIds, ...(g.bookmarkIds || [])])],
+        bookmarkGroupIds: [...new Set([...(cur.bookmarkGroupIds || []), ...(g.bookmarkGroupIds || [])])]
+      })
   }
-  // anything still ungrouped lands in the default group
-  const grouped = new Set(get().bookmarkGroups.flatMap(g => g.bookmarkIds))
-  const loose = bookmarks.filter(b => !grouped.has(b.id)).map(b => b.id)
-  const def = get().bookmarkGroups.find(g => g.id === defaultBookmarkGroupId)
-  if (loose.length && def) await editItem('bookmarkGroups', def.id, { bookmarkIds: [...def.bookmarkIds, ...loose] })
+  groups = groups.map(x => {
+    const ids = x.bookmarkIds.filter(id => (claimed.get(id) ?? x.id) === x.id)
+    return ids.length === x.bookmarkIds.length ? x : { ...x, bookmarkIds: ids }
+  })
+  // anything still ungrouped lands in the default folder
+  const grouped = new Set(groups.flatMap(g => g.bookmarkIds))
+  for (const b of bookmarks) if (!grouped.has(b.id)) groups = placeBookmark(groups, b.id, defaultBookmarkGroupId)
+  await updateItems('bookmarkGroups', groups)
   return bookmarks.length
 }
 

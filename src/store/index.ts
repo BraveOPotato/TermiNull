@@ -6,35 +6,22 @@
  */
 import { create } from 'zustand'
 import type { AppInfo } from '../api'
-import type {
-  Bookmark, BookmarkGroup, CmdHistoryItem, Config, HistoryItem, Profile, QuickCommand, SuggestState, Tab,
-  TerminalTheme, Transfer, Workspace, AddressBookmark, TransferHistoryItem
-} from '../types'
+import type { AddressBookmark, Collections, Config, SuggestState, Tab, Transfer, TransferHistoryItem } from '../types'
+import { emptyCollections } from './collections'
 import type { LayoutName } from '../common/constants'
-import type { Trigger } from '../components/terminal/triggers'
-import type { SavedStep } from '../components/terminal/automation'
+import type { SavedStep } from '../terminal/automation'
 import type { QmPrompt, QmRun } from './quick-commands'
 import defaultSetting from '../common/default-setting'
 import type { RightTab } from './right-panel'
 
 export type SettingTab = 'bookmarks' | 'terminalThemes' | 'quickCommands' | 'profiles' | 'triggers' | 'widgets' | 'setting'
 
-export interface State {
+/** App state; the persisted collections come from `Collections` (types.ts). */
+export interface State extends Collections {
   ready: boolean
   appInfo: AppInfo
   config: Config
 
-  // persisted collections
-  bookmarks: Bookmark[]
-  bookmarkGroups: BookmarkGroup[]
-  terminalThemes: TerminalTheme[]
-  quickCommands: QuickCommand[]
-  profiles: Profile[]
-  history: HistoryItem[]
-  terminalCommandHistory: CmdHistoryItem[]
-  triggers: Trigger[]
-  workspaces: Workspace[]
-  addressBookmarks: AddressBookmark[]
   /** local folders, kept in localStorage like electerm */
   addressBookmarksLocal: AddressBookmark[]
   transferHistory: TransferHistoryItem[]
@@ -86,18 +73,8 @@ export const useStore = create<State>(() => ({
   ready: false,
   appInfo: { platform: 'linux', home: '', defaultShell: '', version: '', dataDir: '', argv: [], repository: '' },
   config: { ...defaultSetting },
-  bookmarks: [],
-  bookmarkGroups: [],
-  terminalThemes: [],
-  quickCommands: [],
-  profiles: [],
-  history: [],
-  terminalCommandHistory: [],
-  triggers: [],
-  workspaces: [],
-  addressBookmarks: [],
+  ...emptyCollections(),
   addressBookmarksLocal: [],
-  transferHistory: [],
   workspaceSaveOpen: false,
   syncing: {},
   syncServerStatus: {},

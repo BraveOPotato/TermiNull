@@ -3,7 +3,7 @@ import { Input, Tooltip } from 'antd'
 import { ArrowDownOutlined, ArrowUpOutlined, CloseOutlined } from '@ant-design/icons'
 import classnames from 'classnames'
 import { t } from '../../common/i18n'
-import { terminals } from './registry'
+import type { TerminalSession } from '../../terminal/session'
 
 const decorations = {
   matchOverviewRuler: '#888',
@@ -11,11 +11,11 @@ const decorations = {
   activeMatchBackground: '#ff9900'
 }
 
-export default function SearchBar ({ tabId, onClose }: { tabId: string, onClose: () => void }) {
+export default function SearchBar ({ session, onClose }: { session: TerminalSession, onClose: () => void }) {
   const [q, setQ] = useState('')
   const [opts, setOpts] = useState({ caseSensitive: false, wholeWord: false, regex: false })
   const [count, setCount] = useState({ index: -1, total: 0 })
-  const h = terminals.get(tabId)
+  const h = session
   const typing = useRef(0)
 
   useEffect(() => {

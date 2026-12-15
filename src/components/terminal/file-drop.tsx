@@ -12,7 +12,7 @@ import { Modal, Select, message } from 'antd'
 import { getCurrentWebview } from '@tauri-apps/api/webview'
 import { t } from '../../common/i18n'
 import { get } from '../../store'
-import { terminals } from './registry'
+import { sessions } from '../../terminal/session'
 
 export const dropUploads = [
   { command: 'trz', protocol: 'trz', action: 'rename' },
@@ -32,7 +32,7 @@ export function dropOptions (serial = false) {
 const quoted = (paths: string[]) => paths.map(p => `"${p}"`).join(' ')
 
 function act (tabId: string, action: string, paths: string[]) {
-  const h = terminals.get(tabId)
+  const h = sessions.get(tabId)
   if (!h) return
   const upload = dropUploads.some(u => u.command === action)
   if ((upload || action === 'xmodem') && h.transfer.active) {
@@ -46,7 +46,7 @@ function act (tabId: string, action: string, paths: string[]) {
   } else {
     h.input(quoted(paths))
   }
-  h.term.focus()
+  h.focus()
 }
 
 function ask (tabId: string, paths: string[], serial: boolean) {

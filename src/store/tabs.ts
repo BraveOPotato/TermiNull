@@ -2,10 +2,11 @@
 import { paneCount, type LayoutName } from '../common/constants'
 import { uid } from '../common/uid'
 import { t } from '../common/i18n'
-import { addHistory, resolveBookmark } from './data'
+import { addHistory } from './data'
+import { resolveBookmark } from './bookmarks'
 import { get, set } from './index'
 import type { Tab } from '../types'
-import { terminals } from '../components/terminal/registry'
+import { sessions } from '../terminal/session'
 import { sessionClose } from '../api'
 
 export function maskHost (host = '') {
@@ -114,7 +115,7 @@ const restorable = new Set(['ssh', 'local', 'telnet', 'serial'])
 /** the screen and cwd to carry into a reloaded / duplicated tab (restoreTerminalSessionOnReload) */
 function captureReload (tab: Tab) {
   if (!get().config.restoreTerminalSessionOnReload || !restorable.has(tab.type)) return undefined
-  return terminals.get(tab.id)?.reloadState()
+  return sessions.get(tab.id)?.reloadState()
 }
 
 export function reloadTab (id: string) {

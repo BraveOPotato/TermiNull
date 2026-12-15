@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { moveBookmarkGroup } from './move-bookmark-group.ts'
+import { moveBookmarkGroup, placeBookmark, removeGroup } from './bookmark-groups.ts'
 import type { BookmarkGroup } from '../types'
 
 const fixtures = (): BookmarkGroup[] => [
@@ -43,4 +43,29 @@ test('rejects self drops, descendant drops, and missing folders', () => {
   }
   assert.equal(moveBookmarkGroup(fixtures(), 'missing', 'b'), null)
   assert.equal(moveBookmarkGroup(fixtures(), 'a', 'missing'), null)
+})
+
+test('placeBookmark keeps a bookmark in exactly one group and leaves the others untouched', () => {
+  const groups = fixtures()
+  const next = placeBookmark(groups, 'bookmark', 'b')
+  assert.deepEqual(next.find(g => g.id === 'a')!.bookmarkIds, [])
+  assert.deepEqual(next.find(g => g.id === 'b')!.bookmarkIds, ['bookmark'])
+  assert.equal(next.find(g => g.id === 'child'), groups.find(g => g.id === 'child'))
+  // a duplicated membership (bad data) is repaired too
+  const dup = groups.map(g => g.id === 'other' ? { ...g, bookmarkIds: ['bookmark'] } : g)
+  assert.deepEqual(placeBookmark(dup, 'bookmark', 'b').flatMap(g => g.bookmarkIds), ['bookmark'])
+  // reorder within a group, and removal
+  const two = placeBookmark(placeBookmark(groups, 'x', 'a'), 'x', 'a', 0)
+  assert.deepEqual(two.find(g => g.id === 'a')!.bookmarkIds, ['x', 'bookmark'])
+  assert.equal(placeBookmark(two, 'x', 'a', 0).find(g => g.id === 'a'), two.find(g => g.id === 'a'))
+  assert.deepEqual(placeBookmark(two, 'x', null).flatMap(g => g.bookmarkIds), ['bookmark'])
+})
+
+test('removeGroup drops the subtree and hands its bookmarks to the target', () => {
+  const groups = fixtures().map(g => g.id === 'grandchild' ? { ...g, bookmarkIds: ['deep'] } : g)
+  const next = removeGroup(groups, 'child', 'b')
+  assert.deepEqual(next.map(g => g.id), ['a', 'b', 'other'])
+  assert.deepEqual(next.find(g => g.id === 'a')!.bookmarkGroupIds, [])
+  assert.deepEqual(next.find(g => g.id === 'b')!.bookmarkIds, ['deep'])
+  assert.equal(removeGroup(groups, 'a', 'grandchild'), groups, 'never into its own subtree')
 })

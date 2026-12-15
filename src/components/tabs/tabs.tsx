@@ -4,7 +4,7 @@ import { Dropdown, Input, message, type MenuProps } from 'antd'
 import { CloseCircleFilled, CloseOutlined, DownOutlined, PlusOutlined, PushpinFilled } from '@ant-design/icons'
 import classnames from 'classnames'
 import { t } from '../../common/i18n'
-import { paneCount } from '../../common/constants'
+import { noColor, paneCount } from '../../common/constants'
 import { useStore } from '../../store'
 import {
   activate, addTab, cloneToNextLayout, closeOtherTabs, closeTab, closeTabsRight, duplicateTab,
@@ -36,7 +36,7 @@ const TabItem = memo(function TabItem ({ tab, active, last }: { tab: Tab, active
   const el = useRef<HTMLDivElement>(null)
   useEffect(() => { if (active) el.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [active])
   // electerm's stock #0088cc counts as no color: the badge then follows the theme (app.css)
-  const color = tab.color && tab.color !== '#0088cc' ? tab.color : ''
+  const color = tab.color && tab.color !== noColor ? tab.color : ''
 
   const items: MenuProps['items'] = [
     { key: 'close', label: t('close') },

@@ -8,7 +8,7 @@ import { AutoComplete, Button, ColorPicker, Input, InputNumber, Modal, Space } f
 import { open } from '@tauri-apps/plugin-dialog'
 import { t } from '../../common/i18n'
 import defaultSetting from '../../common/default-setting'
-import { noBg, textBg } from '../terminal/term-background'
+import { noBg, textBg } from '../../terminal/background'
 import type { TermBg } from '../../types'
 
 type V = Partial<TermBg>

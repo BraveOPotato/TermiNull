@@ -7,28 +7,17 @@ import { Modal, message } from 'antd'
 import { open, save } from '@tauri-apps/plugin-dialog'
 import * as api from '../api'
 import { t } from '../common/i18n'
-import { ensureDefaultGroup, replaceItems, updateConfig } from './data'
-import { get, set, useStore, type State } from './index'
+import { replaceItems, updateConfig } from './data'
+import { ensureDefaultGroup } from './bookmarks'
+import { get, set, useStore } from './index'
+import { collections, syncGroups } from './collections'
 import type { Collection, Config } from '../types'
 
 export const SYNC_TYPES = ['github', 'gitee', 'custom', 'cloud', 'webdav'] as const
 export type SyncType = typeof SYNC_TYPES[number]
 
 /** the data-select checkboxes -> what they sync */
-export const SYNC_DATA: Record<string, string[]> = {
-  settings: ['config'],
-  bookmarks: ['bookmarks', 'bookmarkGroups'],
-  terminalThemes: ['terminalThemes'],
-  quickCommands: ['quickCommands'],
-  profiles: ['profiles'],
-  addressBookmarks: ['addressBookmarks'],
-  workspaces: ['workspaces'],
-  triggers: ['triggers']
-}
-type Synced = Extract<Collection, keyof State>
-
-/** these carry credentials, so they get the sync password */
-const ENCRYPTED = new Set(['bookmarks', 'profiles', 'aiConfigs'])
+export const SYNC_DATA = syncGroups
 export const CLOUD_API = 'https://sync.electerm.org/api/sync'
 const MAX_CLOUD_KB = 280
 
@@ -43,7 +32,7 @@ const CONFIG_KEYS = [
   'remoteMonitorBarEnabled', 'remoteMonitorBarItems', 'filePropsEnabled', 'hideIP', 'terminalTimeout',
   'theme', 'language', 'copyWhenSelect', 'customCss', 'dataSyncSelected', 'activeAIConfigId',
   'disableDeveloperTool', 'terminalBackgroundText', 'terminalBackgroundTextSize',
-  'terminalBackgroundTextColor', 'terminalBackgroundTextFontFamily'
+  'terminalBackgroundTextColor', 'terminalBackgroundTextFontFamily', 'quickConnectTemplate'
 ]
 /** never overwritten by an import: they belong to this install */
 const LOCAL_KEYS = ['tokenElecterm', 'host', 'port', 'server', 'wsHost', 'wsPort', 'useSystemTitleBar', 'sessionLogPath']
@@ -79,7 +68,7 @@ export function syncRequest (type: SyncType) {
 export function selectedData (all = false) {
   const sel = String(get().config.dataSyncSelected || 'all')
   const keys = all || sel === 'all' ? Object.keys(SYNC_DATA) : sel.split(',').filter(k => SYNC_DATA[k])
-  return { names: keys.filter(k => k !== 'settings').flatMap(k => SYNC_DATA[k]) as Synced[], withConfig: keys.includes('settings') }
+  return { names: keys.flatMap(k => SYNC_DATA[k]), withConfig: keys.includes('settings') }
 }
 
 export function toggleDataSelected (key: string) {
@@ -91,15 +80,17 @@ export function toggleDataSelected (key: string) {
 
 // ---------- encode / decode ----------
 
-async function encode (items: unknown[], pass: string, name: string) {
+/** secret collections get the sync password */
+async function encode (items: unknown[], pass: string, name: Collection) {
   const str = JSON.stringify(items)
-  return pass && ENCRYPTED.has(name) ? api.syncEncrypt(str, pass) : str
+  return pass && collections[name].secret ? api.syncEncrypt(str, pass) : str
 }
 
 /** fail closed: plain data where a password is set means someone swapped it */
-export async function decode (str: string, pass: string, name: string) {
+export async function decode (str: string, pass: string, name: Collection) {
   if (str.startsWith('[')) {
-    if (pass && ENCRYPTED.has(name)) {
+    const { secret, plainFromElecterm } = collections[name]
+    if (pass && secret && !plainFromElecterm) {
       throw new Error('Sync data is plaintext but a sync password is configured. This may indicate the data was tampered with or the sync backend is compromised. Aborting sync download for safety.')
     }
     return JSON.parse(str) as unknown[]
@@ -212,7 +203,7 @@ export function downloadSync (type: SyncType) {
         : 'Seems you have a empty gist, you can try use existing gist ID or upload first')
     }
     // decode everything first: a wrong password must not leave half the data replaced
-    const decoded: [Synced, unknown[]][] = []
+    const decoded: [Collection, unknown[]][] = []
     for (const n of names) {
       const str = remote.files[n + '.json']
       if (str) decoded.push([n, await decode(str, pass, n)])

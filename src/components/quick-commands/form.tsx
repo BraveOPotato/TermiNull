@@ -13,7 +13,7 @@ import {
 } from '@ant-design/icons'
 import { t } from '../../common/i18n'
 import { uid } from '../../common/uid'
-import { defaultWaitTimeout, keyOptions, maxStepNameLength, stepSendsEnter, defaultStepDelay, type SavedStep } from '../terminal/automation'
+import { defaultWaitTimeout, keyOptions, maxStepNameLength, stepSendsEnter, defaultStepDelay, type SavedStep } from '../../terminal/automation'
 import { templates } from '../../store/quick-commands'
 import { EditorActions } from '../setting/list-editor'
 import type { QuickCommand } from '../../types'

@@ -14,8 +14,8 @@ import { t } from '../../common/i18n'
 import { set, useStore } from '../../store'
 import { closeTab, reloadTab, updateTab } from '../../store/tabs'
 import TerminalView from '../terminal/terminal'
-import { terminals } from '../terminal/registry'
-import { unescapeText } from '../terminal/keys'
+import { sessions } from '../../terminal/session'
+import { unescapeText } from '../../terminal/keys'
 import Sftp from '../sftp/sftp'
 import WebSession from '../web/web-session'
 import { HeartbeatIcon, SplitViewIcon } from '../common/icons'
@@ -41,7 +41,7 @@ function useSize (ref: React.RefObject<HTMLElement | null>) {
 
 /** serial: send the close sequence (default ctrl+a k y, kills a GNU screen window), wait, close. */
 async function exitGracefully (tab: Tab) {
-  terminals.get(tab.id)?.input(unescapeText(tab.closeSequence || '\\x01ky'))
+  sessions.get(tab.id)?.input(unescapeText(tab.closeSequence || '\\x01ky'))
   const delay = Number(tab.closeSequenceDelay)
   await new Promise(resolve => setTimeout(resolve, Number.isFinite(delay) && delay >= 0 ? delay : 500))
   closeTab(tab.id)
@@ -145,7 +145,7 @@ function ConnSession ({ tab, visible }: { tab: Tab, visible: boolean }) {
         <div className='session-icons'>
           {termShown && tab.status !== 'error' && (
             <Tooltip title={t('search')}>
-              <button type='button' className='sess-icon sess-btn' aria-label={t('search')} onClick={() => terminals.get(tab.id)?.openSearch()}><SearchOutlined /></button>
+              <button type='button' className='sess-icon sess-btn' aria-label={t('search')} onClick={() => sessions.get(tab.id)?.openSearch()}><SearchOutlined /></button>
             </Tooltip>
           )}
           <Tooltip title={t('fullscreen')}>

@@ -8,8 +8,9 @@ import { Button, Modal, Tag } from 'antd'
 import { DownOutlined, EditOutlined } from '@ant-design/icons'
 import { t } from '../../common/i18n'
 import { get, useStore } from '../../store'
-import { backspaceSequence } from './keys'
-import { terminals } from './registry'
+import { backspaceSequence } from '../../terminal/keys'
+import { effectiveConfig } from '../../terminal/effective-config'
+import { sessions } from '../../terminal/session'
 
 const ESC = '\x1b'
 interface Key { id: string, label: string, data: string }
@@ -48,9 +49,9 @@ export function keyData (k: Key, appCursor: boolean, backspaceMode: string) {
 function send (k: Key) {
   const s = get()
   const tab = s.tabs.find(x => x.id === s.activeTabIds[s.currentBatch])
-  const h = tab && terminals.get(tab.id)
+  const h = tab && sessions.get(tab.id)
   if (!h) return
-  h.input(keyData(k, !!h.term.modes.applicationCursorKeysMode, tab.terminalOverrides?.backspaceMode || s.config.backspaceMode))
+  h.input(keyData(k, h.applicationCursor, effectiveConfig(s.config, tab).backspaceMode))
 }
 
 const KEYBOARD_MIN = 120

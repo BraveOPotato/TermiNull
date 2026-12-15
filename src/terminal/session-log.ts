@@ -5,7 +5,7 @@
  * batched once a second.
  */
 import type { Terminal } from '@xterm/xterm'
-import * as api from '../../api'
+import * as api from '../api'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 function stamp () {

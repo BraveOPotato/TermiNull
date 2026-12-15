@@ -3,7 +3,7 @@
  * plain text between escape sequences gets each regex match wrapped in an
  * ANSI colour; of overlapping matches the earliest (then shortest) wins.
  */
-import type { Keyword } from '../../common/keyword-presets'
+import type { Keyword } from '../common/keyword-presets'
 
 const colors: Record<string, string> = {
   red: '\x1b[31m', green: '\x1b[32m', yellow: '\x1b[33m', blue: '\x1b[34m',

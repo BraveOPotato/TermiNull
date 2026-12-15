@@ -4,8 +4,8 @@
  * Shift+Enter text, Alt+arrow word moves, typing over a selection.
  */
 import type { Terminal } from '@xterm/xterm'
-import { isMac } from '../../common/constants'
-import { isShortcut } from '../../common/shortcuts'
+import { isMac } from '../common/constants'
+import { isShortcut } from '../common/shortcuts'
 
 export function backspaceSequence (mode: string, shift = false) {
   return (mode === '^H') !== shift ? '\x08' : '\x7f'

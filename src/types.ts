@@ -1,12 +1,26 @@
 /** Domain types, shared by store and components. Shapes follow electerm's. */
 
-import type { Trigger } from './components/terminal/triggers'
-import type { SavedStep } from './components/terminal/automation'
+import type { Trigger } from './terminal/triggers'
+import type { SavedStep } from './terminal/automation'
 
-export type Collection =
-  | 'bookmarks' | 'bookmarkGroups' | 'terminalThemes' | 'quickCommands'
-  | 'profiles' | 'history' | 'addressBookmarks' | 'workspaces' | 'transferHistory'
-  | 'terminalCommandHistory' | 'triggers'
+/**
+ * Persisted collections, by name, with their item type. What each one holds
+ * (secret? synced?) is in store/collections.ts.
+ */
+export interface Collections {
+  bookmarks: Bookmark[]
+  bookmarkGroups: BookmarkGroup[]
+  terminalThemes: TerminalTheme[]
+  quickCommands: QuickCommand[]
+  profiles: Profile[]
+  history: HistoryItem[]
+  terminalCommandHistory: CmdHistoryItem[]
+  triggers: Trigger[]
+  workspaces: Workspace[]
+  addressBookmarks: AddressBookmark[]
+  transferHistory: TransferHistoryItem[]
+}
+export type Collection = keyof Collections
 
 export type ConnectionType = 'local' | 'ssh' | 'telnet' | 'serial' | 'ftp' | 'web'
 export type Pane = 'terminal' | 'fileManager'

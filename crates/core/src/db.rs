@@ -25,7 +25,6 @@ pub const COLLECTIONS: &[&str] = &[
     "addressBookmarks",
     "workspaces",
     "transferHistory",
-    "lastStates",
     "terminalCommandHistory",
     "triggers",
 ];

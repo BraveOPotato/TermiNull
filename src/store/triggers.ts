@@ -3,7 +3,7 @@
  * a tab adds its bookmark's / session's own rules and may switch global
  * ones on or off for itself only.
  */
-import { normalizeTrigger, type Trigger } from '../components/terminal/triggers'
+import { normalizeTrigger, type Trigger } from '../terminal/triggers'
 import type { Tab } from '../types'
 
 /** global rules with this tab's on/off overrides, then the tab's own rules */

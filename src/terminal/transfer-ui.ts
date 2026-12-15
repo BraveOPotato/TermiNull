@@ -7,8 +7,8 @@
  */
 import type { Terminal } from '@xterm/xterm'
 import { open } from '@tauri-apps/plugin-dialog'
-import * as api from '../../api'
-import { fileSize } from '../sftp/fs-utils'
+import * as api from '../api'
+import { fileSize } from '../components/sftp/fs-utils'
 
 const lastDirKey = 'zmodem-save-dir'
 

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { dividers, moveEdge } from './dividers'
+import { dividers, moveEdge } from './dividers.ts'
 
 // r1c2: "a a" / "b c" -> a full-width row edge, and a column edge only in the bottom row
 const d = dividers([['a', 'a'], ['b', 'c']], [1, 1], [1, 1])

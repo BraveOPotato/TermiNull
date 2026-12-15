@@ -7,7 +7,7 @@ import { Button, Dropdown, Form, Input, InputNumber, Radio, Select, Switch, type
 import { CaretDownOutlined } from '@ant-design/icons'
 import { t } from '../../common/i18n'
 import { uid } from '../../common/uid'
-import { triggerActionTypes, triggerMatchTypes, triggerModes, triggerPresets, type Trigger } from '../terminal/triggers'
+import { triggerActionTypes, triggerMatchTypes, triggerModes, triggerPresets, type Trigger } from '../../terminal/triggers'
 
 type Values = Record<string, unknown>
 

@@ -3,7 +3,7 @@ import { CloseOutlined, FolderAddOutlined, MoreOutlined, PlusOutlined, PushpinOu
 import classnames from 'classnames'
 import { t } from '../../common/i18n'
 import { get, set, useStore } from '../../store'
-import { addBookmarkGroup } from '../../store/data'
+import { addBookmarkGroup } from '../../store/bookmarks'
 import { addTab } from '../../store/tabs'
 import { openBookmarkForm } from '../setting/open'
 import BookmarkTree, { promptText } from './bookmark-tree'

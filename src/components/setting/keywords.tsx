@@ -10,7 +10,7 @@ import { open, save } from '@tauri-apps/plugin-dialog'
 import * as api from '../../api'
 import { t } from '../../common/i18n'
 import { type Keyword, keywordPresets, mergeKeywordPreset } from '../../common/keyword-presets'
-import { keywordColors, validPattern } from '../terminal/highlight'
+import { keywordColors, validPattern } from '../../terminal/highlight'
 import { currentTheme, updateConfig } from '../../store/data'
 
 export default function Keywords ({ value }: { value: Keyword[] }) {

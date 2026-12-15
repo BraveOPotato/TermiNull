@@ -4,8 +4,8 @@
  * passed through as-is and serde picks what each backend needs. Only
  * defaults, profiles and per-platform settings are resolved here.
  */
-import type { Config, Hop, SessionOptions, Tab } from '../../types'
-import { get } from '../../store'
+import type { Config, Hop, SessionOptions, Tab } from '../types'
+import { get } from '../store'
 
 /** Drop null / undefined at any depth: serde rejects null for plain fields. */
 const clean = <T extends object>(o: T): T => JSON.parse(JSON.stringify(o, (_, v) => v === null ? undefined : v))

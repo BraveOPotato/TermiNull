@@ -7,11 +7,11 @@ import { message } from 'antd'
 import { readText } from '@tauri-apps/plugin-clipboard-manager'
 import { t } from '../common/i18n'
 import { uid } from '../common/uid'
-import { terminals } from '../components/terminal/registry'
+import { sessions } from '../terminal/session'
 import {
   createAskGroup, createOutputWatch, createRecorder, quickCommandSteps, runSteps,
   type Dialog, type SavedStep, type Step
-} from '../components/terminal/automation'
+} from '../terminal/automation'
 import { editItem } from './data'
 import { tabTitle } from './tabs'
 import { get, set } from './index'
@@ -78,7 +78,7 @@ function openPrompt (step: Step, qm: QuickCommand, tabId: string | null, shared:
 }
 
 function runInTab (qm: QuickCommand, tabId: string, askInput: (s: Step, i: number) => ReturnType<ReturnType<typeof createAskGroup>['ask']>) {
-  const handle = () => terminals.get(tabId)
+  const handle = () => sessions.get(tabId)
   const steps = quickCommandSteps(qm, get().appInfo.platform === 'windows')
   // wait steps read the tab's output from the start of the run
   const watch = createOutputWatch()
@@ -91,7 +91,7 @@ function runInTab (qm: QuickCommand, tabId: string, askInput: (s: Step, i: numbe
     askInput,
     isAlive: () => !!handle(),
     resolveText: parseTemplates,
-    getKeyOptions: () => ({ applicationCursor: !!handle()?.term.modes.applicationCursorKeysMode }),
+    getKeyOptions: () => ({ applicationCursor: !!handle()?.applicationCursor }),
     onStep: (index, step) => {
       Object.assign(entry, { index, waitFor: step.type === 'wait' ? step.value : '', asking: step.type === 'prompt' })
       if (entry.visible) publishRuns(tabId)
@@ -121,7 +121,7 @@ export function runQuickCommandItem (id: string, tabIds?: string[]) {
   const qm = currentQuickCommands(get().quickCommands, get().tabs.find(x => x.id === activeId())).find(x => x.id === id)
   const ids = tabIds || [activeId()]
   if (!qm || !ids.length) return
-  if (ids.includes(activeId())) terminals.get(activeId())?.term.focus()
+  if (ids.includes(activeId())) sessions.get(activeId())?.focus()
   if (get().quickCommands.some(x => x.id === qm.id)) editItem('quickCommands', qm.id, { clickCount: (qm.clickCount || 0) + 1 })
   const multi = ids.length > 1
   const group = createAskGroup(({ step, tabId, shared }) => openPrompt(step, qm, tabId, shared, multi, v => group.setShared(v)))
@@ -131,7 +131,7 @@ export function runQuickCommandItem (id: string, tabIds?: string[]) {
 /** null cancels */
 export function answerQmPrompt (id: string, value: string | null) {
   removePrompt(id)?.resolve(value)
-  terminals.get(activeId())?.term.focus()
+  sessions.get(activeId())?.focus()
 }
 
 export const setQmPromptShared = (id: string, shared: boolean) => prompts.find(p => p.id === id)?.onShared(shared)
@@ -145,13 +145,13 @@ export function stopQuickCommand (tabId = activeId()) {
 let recording: { tabId: string, recorder: ReturnType<typeof createRecorder> } | null = null
 
 export function startQuickCommandRecording (tabId = activeId()) {
-  const h = terminals.get(tabId)
+  const h = sessions.get(tabId)
   if (!h) return
   recording = { tabId, recorder: createRecorder(uid) }
   set({ qmRecording: { tabId, count: 0 } })
   // every keystroke is kept, a password typed now would be saved too
   message.warning(t('recordingSecretsWarning'))
-  h.term.focus()
+  h.focus()
 }
 
 /** every chunk of user input, from the terminal's onData */

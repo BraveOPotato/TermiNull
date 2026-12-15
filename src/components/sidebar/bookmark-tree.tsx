@@ -8,21 +8,21 @@ import {
   SearchOutlined, FolderOutlined, FolderOpenOutlined
 } from '@ant-design/icons'
 import { t } from '../../common/i18n'
-import { uid } from '../../common/uid'
-import { moveBookmarkGroup } from '../../common/move-bookmark-group'
+import { moveBookmarkGroup } from '../../common/bookmark-groups'
 import { get, useStore } from '../../store'
+import { editItem, replaceItems } from '../../store/data'
 import {
-  addBookmarkGroup, delBookmark, delBookmarkGroup, editItem, groupOfBookmark, replaceItems, resolveBookmark, rootGroups, saveBookmark
-} from '../../store/data'
+  addBookmarkGroup, delBookmark, delBookmarkGroup, duplicateBookmark, groupOfBookmark, inheritedFrom, moveBookmark, resolveBookmark, rootGroups
+} from '../../store/bookmarks'
 import { addTab, tabTitle } from '../../store/tabs'
 import { openBookmarkForm, openFolderSettings } from '../setting/open'
 import { BrandIcon } from '../common/brand-icon'
-import { folderDefaults } from '../../common/inherit'
+import { noColor } from '../../common/constants'
 import type { Bookmark, BookmarkGroup } from '../../types'
 
 const groupKey = (id: string) => 'g:' + id
 /** the color the folder hands its bookmarks (its parents' included), or its own (default's stock blue is not shown) */
-const groupColor = (g: BookmarkGroup, inh: Partial<Bookmark>) => inh.color || (g.color !== '#0088cc' ? g.color : undefined)
+const groupColor = (g: BookmarkGroup, inh: Partial<Bookmark>) => inh.color || (g.color !== noColor ? g.color : undefined)
 
 function promptText (title: string, value = ''): Promise<string | null> {
   let v = value
@@ -94,7 +94,7 @@ export default function BookmarkTree ({ onClickBookmark, onClickGroup, selectedI
       const subs = (g.bookmarkGroupIds || []).map(id => gMap.get(id)).filter(Boolean).map(x => build(x!)).filter(Boolean) as TreeDataNode[]
       const items = g.bookmarkIds.map(id => bMap.get(id)).filter((b): b is Bookmark => !!b && match(b))
       if (keyword && !subs.length && !items.length) return null
-      const inh = folderDefaults(groups, g.id)
+      const inh = inheritedFrom(g.id)
       return {
         key: groupKey(g.id),
         title: <span className='tree-group-title'>{groupColor(g, inh) && <span className='bookmark-color' style={{ background: groupColor(g, inh) }} />}{g.title}<span className='tree-group-count'>{items.length + subs.length}</span></span>,
@@ -137,7 +137,7 @@ export default function BookmarkTree ({ onClickBookmark, onClickGroup, selectedI
   function bookmarkMenu (key: string, b: Bookmark) {
     if (key === 'open') addTab(b)
     else if (key === 'edit') openBookmarkForm(b.id)
-    else if (key === 'duplicate') saveBookmark({ ...b, id: uid(), title: (b.title || tabTitle(b)) + ' copy' }, groupOfBookmark(b.id)?.id)
+    else if (key === 'duplicate') duplicateBookmark(b, (b.title || tabTitle(b)) + ' copy')
     else if (key === 'del') Modal.confirm({ title: `${t('del')} ${tabTitle(b)}?`, onOk: () => delBookmark(b.id) })
   }
 
@@ -189,22 +189,11 @@ export default function BookmarkTree ({ onClickBookmark, onClickGroup, selectedI
       if (!info.dropToGap) setExpanded(keys => keys.includes(target) ? keys : [...keys, target])
       return
     }
-    const from = groupOfBookmark(dragId)
-    let toGroupId: string
-    let index: number
-    if (target.startsWith('g:')) {
-      toGroupId = target.slice(2)
-      index = 0
-    } else {
-      toGroupId = groupOfBookmark(target)!.id
-      const ids = get().bookmarkGroups.find(g => g.id === toGroupId)!.bookmarkIds.filter(x => x !== dragId)
-        index = ids.indexOf(target) + (position > 0 ? 1 : 0)
-    }
-    if (from) await editItem('bookmarkGroups', from.id, { bookmarkIds: from.bookmarkIds.filter(x => x !== dragId) })
-    const to = get().bookmarkGroups.find(g => g.id === toGroupId)!
+    if (target.startsWith('g:')) return moveBookmark(dragId, target.slice(2), 0)
+    const to = groupOfBookmark(target)
+    if (!to) return
     const ids = to.bookmarkIds.filter(x => x !== dragId)
-    ids.splice(index, 0, dragId)
-    await editItem('bookmarkGroups', to.id, { bookmarkIds: ids })
+    await moveBookmark(dragId, to.id, ids.indexOf(target) + (position > 0 ? 1 : 0))
   }
 
   const dbl = useStore(s => s.config.doubleClickToOpenBookmark)

@@ -8,7 +8,7 @@ import { Button, Dropdown, Empty, Form, Input, Modal, Popconfirm, Switch, Tag, T
 import { CodeOutlined, CopyOutlined, DeleteOutlined, EditOutlined, PlusOutlined, ThunderboltOutlined } from '@ant-design/icons'
 import { t } from '../../common/i18n'
 import { uid } from '../../common/uid'
-import { actionSummary, emptyTrigger, fromPreset, matchSummary, normalizeTrigger, triggerPresets, validateTriggers, type Trigger } from '../terminal/triggers'
+import { actionSummary, emptyTrigger, fromPreset, matchSummary, normalizeTrigger, triggerPresets, validateTriggers, type Trigger } from '../../terminal/triggers'
 import TriggerForm, { toTrigger } from './form'
 
 export function TriggerRow ({ trigger, checked, onToggle, extra }: {

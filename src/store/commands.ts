@@ -4,7 +4,7 @@
  * (batch-input-history.js, tab.js batchInputSelectedTabIds).
  */
 import { uid } from '../common/uid'
-import { terminals } from '../components/terminal/registry'
+import { sessions } from '../terminal/session'
 import { replaceItems } from './data'
 import { get, set } from './index'
 
@@ -31,14 +31,14 @@ export const clearCmdHistory = () => replaceItems('terminalCommandHistory', [])
 
 /** Type `cmd` + Enter into each terminal. */
 export function runInTerminals (cmd: string, ids: string[]) {
-  for (const id of ids) terminals.get(id)?.input(cmd + '\r')
+  for (const id of ids) sessions.get(id)?.input(cmd + '\r')
 }
 
 /** Run a history entry in the active terminal (and count it again). */
 export function runCmdFromHistory (cmd: string) {
   const { activeTabIds, currentBatch } = get()
   runInTerminals(cmd, [activeTabIds[currentBatch]])
-  terminals.get(activeTabIds[currentBatch])?.term.focus()
+  sessions.get(activeTabIds[currentBatch])?.focus()
   addCmdHistory(cmd)
 }
 
