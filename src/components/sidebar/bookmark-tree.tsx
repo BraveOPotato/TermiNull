@@ -17,11 +17,12 @@ import {
 import { addTab, tabTitle } from '../../store/tabs'
 import { openBookmarkForm, openFolderSettings } from '../setting/open'
 import { BrandIcon } from '../common/brand-icon'
+import { folderDefaults } from '../../common/inherit'
 import type { Bookmark, BookmarkGroup } from '../../types'
 
 const groupKey = (id: string) => 'g:' + id
-/** the folder's own color, or the one it hands its bookmarks (default's stock blue is not shown) */
-const groupColor = (g: BookmarkGroup) => g.defaults?.color || (g.color !== '#0088cc' ? g.color : undefined)
+/** the color the folder hands its bookmarks (its parents' included), or its own (default's stock blue is not shown) */
+const groupColor = (g: BookmarkGroup, inh: Partial<Bookmark>) => inh.color || (g.color !== '#0088cc' ? g.color : undefined)
 
 function promptText (title: string, value = ''): Promise<string | null> {
   let v = value
@@ -93,10 +94,11 @@ export default function BookmarkTree ({ onClickBookmark, onClickGroup, selectedI
       const subs = (g.bookmarkGroupIds || []).map(id => gMap.get(id)).filter(Boolean).map(x => build(x!)).filter(Boolean) as TreeDataNode[]
       const items = g.bookmarkIds.map(id => bMap.get(id)).filter((b): b is Bookmark => !!b && match(b))
       if (keyword && !subs.length && !items.length) return null
+      const inh = folderDefaults(groups, g.id)
       return {
         key: groupKey(g.id),
-        title: <span className='tree-group-title'>{groupColor(g) && <span className='bookmark-color' style={{ background: groupColor(g) }} />}{g.title}<span className='tree-group-count'>{items.length + subs.length}</span></span>,
-        icon: ({ expanded }: { expanded?: boolean }) => g.defaults?.icon ? <BrandIcon name={g.defaults.icon} /> : expanded ? <FolderOpenOutlined /> : <FolderOutlined />,
+        title: <span className='tree-group-title'>{groupColor(g, inh) && <span className='bookmark-color' style={{ background: groupColor(g, inh) }} />}{g.title}<span className='tree-group-count'>{items.length + subs.length}</span></span>,
+        icon: ({ expanded }: { expanded?: boolean }) => inh.icon ? <BrandIcon name={inh.icon} /> : expanded ? <FolderOpenOutlined /> : <FolderOutlined />,
         children: [...subs, ...items.map(b => ({ key: b.id, title: <BookmarkTitle b={b} />, isLeaf: true }))]
       }
     }
@@ -118,7 +120,17 @@ export default function BookmarkTree ({ onClickBookmark, onClickGroup, selectedI
     } else if (key === 'folderSettings') {
       openFolderSettings(gid)
     } else if (key === 'openAll') {
-      g.bookmarkIds.forEach(id => { const b = get().bookmarks.find(x => x.id === id); if (b) addTab(b) })
+      // depth-first through subfolders; `seen` guards against cyclic folder data
+      const { bookmarks: bms, bookmarkGroups } = get()
+      const seen = new Set<string>()
+      const open = (id: string) => {
+        const f = bookmarkGroups.find(x => x.id === id)
+        if (!f || seen.has(id)) return
+        seen.add(id)
+        f.bookmarkIds.forEach(bid => { const b = bms.find(x => x.id === bid); if (b) addTab(b) })
+        f.bookmarkGroupIds?.forEach(open)
+      }
+      open(gid)
     }
   }
 

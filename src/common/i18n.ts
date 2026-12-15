@@ -119,7 +119,7 @@ const extra: Record<string, string> = {
   applyToAllConfirm: 'Every field set here replaces the own value of the {n} bookmarks in this folder (except those that do not inherit). This cannot be undone.',
   inheritFolderSettings: 'Inherit folder settings',
   inheritFolderSettingsHint: 'Fields marked "from folder" follow the folder; change one to override it here.',
-  inheritedFromFolder: 'Set by the folder; changing the folder changes this bookmark',
+  inheritedFromFolder: 'Set by a folder above; changing that folder changes this one too',
   fromFolder: 'from folder',
   terminalPlusFiles: 'Terminal + files',
   searchSettings: 'Search settings',

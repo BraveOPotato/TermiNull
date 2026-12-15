@@ -36,6 +36,11 @@ export function folderDefaults (groups: BookmarkGroup[], gid?: string): Partial<
   return out
 }
 
+/** what folder `gid` gets from the folders above it */
+export function parentDefaults (groups: BookmarkGroup[], gid: string): Partial<Bookmark> {
+  return folderDefaults(groups, groupChain(groups, gid).at(-2)?.id)
+}
+
 /** a bookmark as it connects: unset own fields filled from `inherited`, leftover nulls dropped */
 export function applyInherited<T extends Partial<Bookmark>> (b: T, inherited: Partial<Bookmark>): T {
   const out: Fields = b.inherit === false ? { ...b } : { ...inherited, ...b }

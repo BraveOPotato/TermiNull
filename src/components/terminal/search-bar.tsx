@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Input, Tooltip } from 'antd'
 import { ArrowDownOutlined, ArrowUpOutlined, CloseOutlined } from '@ant-design/icons'
 import classnames from 'classnames'
@@ -16,15 +16,21 @@ export default function SearchBar ({ tabId, onClose }: { tabId: string, onClose:
   const [opts, setOpts] = useState({ caseSensitive: false, wholeWord: false, regex: false })
   const [count, setCount] = useState({ index: -1, total: 0 })
   const h = terminals.get(tabId)
+  const typing = useRef(0)
 
   useEffect(() => {
     const sub = h?.search.onDidChangeResults(r => setCount({ index: r.resultIndex, total: r.resultCount }))
-    return () => { sub?.dispose(); h?.search.clearDecorations() }
+    return () => { clearTimeout(typing.current); sub?.dispose(); h?.search.clearDecorations() }
   }, [])
 
-  const find = (dir: 1 | -1, query = q, o = opts) => {
-    if (!h || !query) return
-    const so = { ...o, decorations }
+  // every find re-scans the whole scrollback and rebuilds up to 1000 match
+  // highlights, so typing waits for a pause; `incremental` keeps the current
+  // match while the query grows instead of jumping to the next one
+  const find = (dir: 1 | -1, query = q, o = opts, incremental = false) => {
+    clearTimeout(typing.current)
+    if (!h) return
+    if (!query) { h.search.clearDecorations(); setCount({ index: -1, total: 0 }); return }
+    const so = { ...o, incremental, decorations }
     if (dir > 0) h.search.findNext(query, so)
     else h.search.findPrevious(query, so)
   }
@@ -45,7 +51,12 @@ export default function SearchBar ({ tabId, onClose }: { tabId: string, onClose:
         size='small'
         value={q}
         placeholder={t('search')}
-        onChange={e => { setQ(e.target.value); find(1, e.target.value) }}
+        onChange={e => {
+          const v = e.target.value
+          setQ(v)
+          clearTimeout(typing.current)
+          typing.current = window.setTimeout(() => find(1, v, opts, true), 150)
+        }}
         onKeyDown={e => {
           if (e.key === 'Enter') find(e.shiftKey ? -1 : 1)
           if (e.key === 'Escape') onClose()

@@ -240,3 +240,69 @@ async fn live_tunnel_control() {
     tokio::time::sleep(Duration::from_millis(200)).await;
     assert!(tcp(22289).await.is_err(), "removed tunnel stopped");
 }
+
+/// Starts a session whose sink and prompter are only weakly held here, ends
+/// it with `end`, then reports whether both were freed (the app's sink owns
+/// the webview channel, and through it the tab's whole xterm).
+async fn freed_after(id: &str, opts: SessionOptions, end: impl FnOnce(&Sessions)) -> (bool, bool) {
+    let sessions = Sessions::default();
+    let sink: electerm_core::session::Sink = Arc::new(|_| {});
+    let prompter = yes();
+    let (ws, wp) = (Arc::downgrade(&sink), Arc::downgrade(&prompter));
+    sessions
+        .start(id.into(), opts, Default::default(), sink, prompter)
+        .await
+        .unwrap();
+    tokio::time::sleep(Duration::from_millis(800)).await;
+    end(&sessions);
+    for _ in 0..60 {
+        if ws.strong_count() == 0 && wp.strong_count() == 0 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    (ws.strong_count() == 0, wp.strong_count() == 0)
+}
+
+/// A closed tab must free its session (its xterm stays reachable through the
+/// sink otherwise). "exit" then close is the app's order when the shell ends.
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread")]
+async fn closed_sessions_free_their_sink() {
+    let local = || {
+        SessionOptions::Local(electerm_core::session::local::LocalOptions {
+            exec: "/bin/sh".into(),
+            cols: 80,
+            rows: 24,
+            ..Default::default()
+        })
+    };
+    assert_eq!(
+        (true, true),
+        freed_after("l1", local(), |s| s.close("l1")).await
+    );
+    assert_eq!(
+        (true, true),
+        freed_after("l2", local(), |s| {
+            s.write("l2", "exit\r").unwrap();
+            std::thread::sleep(Duration::from_millis(500));
+            s.close("l2")
+        })
+        .await
+    );
+    let Some(d) = dir() else { return };
+    let ssh = || SessionOptions::Ssh(Box::new(opts(&d)));
+    assert_eq!(
+        (true, true),
+        freed_after("s1", ssh(), |s| s.close("s1")).await
+    );
+    assert_eq!(
+        (true, true),
+        freed_after("s2", ssh(), |s| {
+            s.write("s2", "exit\r").unwrap();
+            std::thread::sleep(Duration::from_millis(500));
+            s.close("s2")
+        })
+        .await
+    );
+}

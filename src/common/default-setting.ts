@@ -23,7 +23,7 @@ export default {
   execMacArgs: [] as string[],
   execLinuxArgs: [] as string[],
   startDirectoryLocal: '',
-  rendererType: 'dom' as 'canvas' | 'dom',
+  rendererType: 'canvas' as 'canvas' | 'dom',
   terminalType: 'xterm-256color',
   cursorBlink: false,
   cursorStyle: 'block' as 'block' | 'underline' | 'bar',

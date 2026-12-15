@@ -148,7 +148,8 @@ export function bookmarksUnder (gid: string): string[] {
 export async function saveFolder (gid: string, patch: Partial<BookmarkGroup>, applyToAll = false) {
   await editItem('bookmarkGroups', gid, patch)
   if (!applyToAll) return
-  const keys = Object.keys(patch.defaults || {}).filter(k => k !== 'type')
+  // what the folder now hands down, its parents' values included
+  const keys = Object.keys(folderDefaults(get().bookmarkGroups, gid))
   for (const id of bookmarksUnder(gid)) {
     const b = get().bookmarks.find(x => x.id === id)
     if (!b || b.inherit === false) continue

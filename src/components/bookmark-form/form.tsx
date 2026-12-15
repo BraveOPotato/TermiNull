@@ -13,7 +13,7 @@ import { defaultBookmarkGroupId } from '../../common/constants'
 import { uid } from '../../common/uid'
 import { get, useStore } from '../../store'
 import { bookmarksUnder, groupOfBookmark, rootGroups, saveBookmark, saveFolder } from '../../store/data'
-import { applyInherited, cleanDefaults, folderDefaults, isUnset, same, stripInherited } from '../../common/inherit'
+import { applyInherited, cleanDefaults, folderDefaults, isUnset, parentDefaults, same, stripInherited } from '../../common/inherit'
 import { addTab } from '../../store/tabs'
 import { forms, defaults, type Field } from './config'
 import TriggerEditor from '../triggers/editor'
@@ -276,15 +276,15 @@ export default function BookmarkForm ({ bookmark, group, groupId, onSaved, title
   const values = Form.useWatch([], form) as Partial<Bookmark> | undefined
   const category = Form.useWatch('category', { form, preserve: true }) as string | undefined
   const inherit = Form.useWatch('inherit', { form, preserve: true }) !== false
-  // what the chosen folder hands down (a folder's own form shows only its own values)
-  const inherited = useMemo(() => group ? {} : folderDefaults(groups, category), [groups, category, group])
+  // what the chosen folder hands down; a folder's own form shows what its parents hand it
+  const inherited = useMemo(() => group ? parentDefaults(groups, group.id) : folderDefaults(groups, category), [groups, category, group])
   const shownInherited = useRef<Partial<Bookmark>>({})
 
   useEffect(() => {
     form.resetFields()
     if (group) {
       setType(group.defaults?.type || 'ssh')
-      form.setFieldsValue({ ...group.defaults, folderTitle: group.title })
+      form.setFieldsValue({ ...applyInherited(group.defaults || {}, parentDefaults(get().bookmarkGroups, group.id)), folderTitle: group.title })
       return
     }
     const cat = (bookmark && groupOfBookmark(bookmark.id)?.id) || groupId || defaultBookmarkGroupId
@@ -333,7 +333,7 @@ export default function BookmarkForm ({ bookmark, group, groupId, onSaved, title
     const { category, color, folderTitle, ...rest } = v
     if (group) {
       const save = async (all: boolean) => {
-        await saveFolder(group.id, { title: folderTitle?.trim() || group.title, defaults: cleanDefaults({ ...rest, color: toHex(color), type }) }, all)
+        await saveFolder(group.id, { title: folderTitle?.trim() || group.title, defaults: cleanDefaults(stripInherited({ ...rest, color: toHex(color), type }, parentDefaults(get().bookmarkGroups, group.id))) }, all)
         message.success(t('saved'))
         onSaved('g:' + group.id)
       }

@@ -1,6 +1,6 @@
 // Self-check: node src/common/inherit.test.ts
 import assert from 'node:assert/strict'
-import { applyInherited, folderDefaults, groupChain, stripInherited } from './inherit.ts'
+import { applyInherited, folderDefaults, groupChain, parentDefaults, stripInherited } from './inherit.ts'
 import type { BookmarkGroup } from '../types.ts'
 
 const groups: BookmarkGroup[] = [
@@ -26,5 +26,9 @@ assert.deepEqual(applyInherited({ ...b, inherit: false }, inh), { id: 'b', type:
 // saving: values equal to the folder's become null (stay linked), the rest are overrides
 assert.deepEqual(stripInherited({ id: 'b', username: 'admin', port: 2200, color: '#f00' }, inh), { id: 'b', username: null, port: 2200, color: null })
 assert.deepEqual(stripInherited({ id: 'b', username: 'admin', inherit: false }, inh), { id: 'b', username: 'admin', inherit: false })
+
+// a subfolder sees what its parents hand it; a root folder sees nothing
+assert.deepEqual(parentDefaults(groups, 'eu'), { username: 'admin', port: 2222, color: '#f00' })
+assert.deepEqual(parentDefaults(groups, 'root'), {})
 
 console.log('inherit ok')
