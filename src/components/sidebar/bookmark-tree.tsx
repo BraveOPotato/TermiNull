@@ -2,7 +2,7 @@
  * Bookmark groups + bookmarks as a searchable, draggable tree. Used by the
  * sidebar panel (click = connect) and by the settings modal (click = edit).
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Dropdown, Input, Modal, Tree, type InputRef, type MenuProps, type TreeDataNode, type TreeProps } from 'antd'
 import {
   SearchOutlined, FolderOutlined, FolderOpenOutlined
@@ -53,27 +53,30 @@ export function BookmarkTitle ({ b: own }: { b: Bookmark }) {
   )
 }
 
-export default function BookmarkTree ({ onClickBookmark, onClickGroup, selectedId, focusSearch }: {
+export default function BookmarkTree ({ onClickBookmark, onClickGroup, selectedId, isOpen, focusSearch }: {
   onClickBookmark: (b: Bookmark) => void
   /** besides expanding it (settings: open the folder's settings) */
   onClickGroup?: (g: BookmarkGroup) => void
   selectedId?: string
+  isOpen: boolean
   focusSearch?: boolean
 }) {
   const bookmarks = useStore(s => s.bookmarks)
   const groups = useStore(s => s.bookmarkGroups)
   const [q, setQ] = useState('')
+  const [expanded, setExpanded] = useState<React.Key[]>([])
   const searchRef = useRef<InputRef>(null)
+  // Both explorers stay mounted while hidden, so reset the tree when it opens.
+  useLayoutEffect(() => {
+    if (isOpen) {
+      setQ('')
+      setExpanded(keys => keys.length ? [] : keys)
+    }
+  }, [isOpen])
   useEffect(() => {
-    if (focusSearch) searchRef.current?.focus({ cursor: 'end', preventScroll: true })
-  }, [focusSearch])
+    if (isOpen && focusSearch) searchRef.current?.focus({ cursor: 'end', preventScroll: true })
+  }, [isOpen, focusSearch])
   const keyword = q.trim().toLowerCase()
-  const [expanded, setExpanded] = useState<React.Key[]>(() => JSON.parse(localStorage.getItem('expanded-keys') || '["g:default"]'))
-
-  const saveExpanded = (keys: React.Key[]) => {
-    setExpanded(keys)
-    localStorage.setItem('expanded-keys', JSON.stringify(keys))
-  }
 
   const treeData = useMemo(() => {
     const bMap = new Map(bookmarks.map(b => [b.id, b]))
@@ -170,7 +173,7 @@ export default function BookmarkTree ({ onClickBookmark, onClickGroup, selectedI
       const next = moveBookmarkGroup(get().bookmarkGroups, dragId.slice(2), target.slice(2), info.dropToGap ? position : 0)
       if (!next) return
       await replaceItems('bookmarkGroups', next)
-      if (!info.dropToGap && !expanded.includes(target)) saveExpanded([...expanded, target])
+      if (!info.dropToGap) setExpanded(keys => keys.includes(target) ? keys : [...keys, target])
       return
     }
     const from = groupOfBookmark(dragId)
@@ -208,7 +211,7 @@ export default function BookmarkTree ({ onClickBookmark, onClickGroup, selectedI
         treeData={treeData}
         // Include nested folders so matches are visible at every depth.
         expandedKeys={keyword ? groups.map(g => groupKey(g.id)) : expanded}
-        onExpand={keys => { if (!keyword) saveExpanded(keys) }}
+        onExpand={keys => { if (!keyword) setExpanded(keys) }}
         selectedKeys={selectedId ? [selectedId] : []}
         titleRender={titleRender}
         onDrop={onDrop}
@@ -217,7 +220,7 @@ export default function BookmarkTree ({ onClickBookmark, onClickGroup, selectedI
           if (key.startsWith('g:')) {
             const g = groups.find(x => groupKey(x.id) === key)
             if (g) onClickGroup?.(g)
-            if (!keyword) saveExpanded(expanded.includes(key) ? expanded.filter(x => x !== key) : [...expanded, key])
+            if (!keyword) setExpanded(keys => keys.includes(key) ? keys.filter(x => x !== key) : [...keys, key])
           } else if (!dbl) pick(key)
         }}
         onDoubleClick={(_, node) => { if (dbl) pick(String(node.key)) }}

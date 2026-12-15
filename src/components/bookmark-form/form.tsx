@@ -38,7 +38,7 @@ export function GroupSelect (props: { value?: string, onChange?: (v: string) => 
     })
     return rootGroups(groups).map(node)
   }, [groups])
-  return <TreeSelect style={{ width: '100%' }} aria-label={t('bookmarkGroup')} {...props} treeData={data} treeDefaultExpandAll />
+  return <TreeSelect style={{ width: '100%' }} aria-label={t('bookmarkGroup')} {...props} treeData={data} />
 }
 
 function SerialPath (props: { value?: string, onChange?: (v: string) => void }) {

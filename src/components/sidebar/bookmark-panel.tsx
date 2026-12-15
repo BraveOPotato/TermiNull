@@ -61,7 +61,7 @@ export default function BookmarkPanel () {
         </Dropdown>
       </PanelHeader>
       <div className='sidebar-panel-body'>
-        <BookmarkTree focusSearch={isOpen} onClickBookmark={b => { addTab(b); if (!get().sideBarPinned) set({ openedSideBar: '' }) }} />
+        <BookmarkTree isOpen={isOpen} focusSearch onClickBookmark={b => { addTab(b); if (!get().sideBarPinned) set({ openedSideBar: '' }) }} />
       </div>
     </div>
   )

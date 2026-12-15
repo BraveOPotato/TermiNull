@@ -23,6 +23,7 @@ import WidgetsTab from './widgets-tab'
 import { closeSetting } from './open'
 
 function BookmarksTab ({ itemId, onSelect }: { itemId: string, onSelect: (id: string) => void }) {
+  const isOpen = useStore(s => s.setting.open && s.setting.tab === 'bookmarks')
   const bookmark = useStore(s => s.bookmarks.find(b => b.id === itemId))
   const group = useStore(s => itemId.startsWith('g:') ? s.bookmarkGroups.find(g => g.id === itemId.slice(2)) : undefined)
   const groupId = useStore(s => s.setting.groupId)
@@ -32,7 +33,7 @@ function BookmarksTab ({ itemId, onSelect }: { itemId: string, onSelect: (id: st
         <button type='button' className={classnames('new-item', { active: !itemId })} aria-pressed={!itemId} onClick={() => onSelect('')}>
           <PlusOutlined /> {t('newBookmark')}
         </button>
-        <BookmarkTree selectedId={itemId} onClickBookmark={b => onSelect(b.id)} onClickGroup={g => onSelect('g:' + g.id)} />
+        <BookmarkTree isOpen={isOpen} selectedId={itemId} onClickBookmark={b => onSelect(b.id)} onClickGroup={g => onSelect('g:' + g.id)} />
       </div>
       <div className='setting-col-right'>
         <BookmarkForm
