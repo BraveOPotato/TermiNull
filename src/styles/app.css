@@ -209,7 +209,8 @@ button.control-icon-wrap:focus-visible { outline: 2px solid var(--primary); outl
 
 /* ---------- bookmark tree (side panel and bookmarks editor) ---------- */
 .bookmark-tree { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
-.bookmark-tree > .ant-tree { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; background: transparent; }
+.bookmark-tree-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.bookmark-tree-body > .ant-tree { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; background: transparent; }
 .bookmark-tree .ant-tree-list-holder-inner { padding-bottom: 8px; }
 .bookmark-tree .ant-tree-treenode { width: 100%; padding: 0 !important; margin-bottom: 1px; align-items: center; }
 .bookmark-tree .ant-tree-node-content-wrapper {

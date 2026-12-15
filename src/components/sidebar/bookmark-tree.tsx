@@ -2,7 +2,7 @@
  * Bookmark groups + bookmarks as a searchable, draggable tree. Used by the
  * sidebar panel (click = connect) and by the settings modal (click = edit).
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Dropdown, Input, Modal, Tree, type InputRef, type MenuProps, type TreeDataNode, type TreeProps } from 'antd'
 import {
   SearchOutlined, FolderOutlined, FolderOpenOutlined
@@ -76,7 +76,10 @@ export default function BookmarkTree ({ onClickBookmark, onClickGroup, selectedI
   useEffect(() => {
     if (isOpen && focusSearch) searchRef.current?.focus({ cursor: 'end', preventScroll: true })
   }, [isOpen, focusSearch])
-  const keyword = q.trim().toLowerCase()
+  // the input echoes at once; the tree catches up in an interruptible render
+  const keyword = useDeferredValue(q.trim().toLowerCase())
+  /** node key the context menu is for */
+  const [ctxKey, setCtxKey] = useState('')
 
   const treeData = useMemo(() => {
     const bMap = new Map(bookmarks.map(b => [b.id, b]))
@@ -126,35 +129,33 @@ export default function BookmarkTree ({ onClickBookmark, onClickGroup, selectedI
     else if (key === 'del') Modal.confirm({ title: `${t('del')} ${tabTitle(b)}?`, onOk: () => delBookmark(b.id) })
   }
 
-  const titleRender = (node: TreeDataNode) => {
-    const key = String(node.key)
-    const isGroup = key.startsWith('g:')
-    const items: MenuProps['items'] = isGroup
-      ? [
-          { key: 'openAll', label: t('open') + ' all' },
-          { key: 'newBookmark', label: t('newBookmark') },
-          { key: 'addSub', label: t('newBookmarkGroup') },
-          { key: 'folderSettings', label: t('folderSettings') },
-          { key: 'rename', label: t('rename') },
-          ...(key !== groupKey('default') ? [{ key: 'del', label: t('del'), danger: true }] : [])
-        ]
-      : [
-          { key: 'open', label: t('connect') },
-          { key: 'edit', label: t('edit') },
-          { key: 'duplicate', label: t('duplicate') },
-          { key: 'del', label: t('del'), danger: true }
-        ]
-    const onClick: MenuProps['onClick'] = ({ key: k, domEvent }) => {
-      domEvent.stopPropagation()
-      if (isGroup) groupMenu(k, key.slice(2))
-      else bookmarkMenu(k, get().bookmarks.find(x => x.id === key)!)
+  // one context menu for the whole tree (a Dropdown per node made search and
+  // expand re-render hundreds of popups); the right-clicked node picks its items
+  const ctxGroup = ctxKey.startsWith('g:')
+  const ctxItems: MenuProps['items'] = ctxGroup
+    ? [
+        { key: 'openAll', label: t('open') + ' all' },
+        { key: 'newBookmark', label: t('newBookmark') },
+        { key: 'addSub', label: t('newBookmarkGroup') },
+        { key: 'folderSettings', label: t('folderSettings') },
+        { key: 'rename', label: t('rename') },
+        ...(ctxKey !== groupKey('default') ? [{ key: 'del', label: t('del'), danger: true }] : [])
+      ]
+    : [
+        { key: 'open', label: t('connect') },
+        { key: 'edit', label: t('edit') },
+        { key: 'duplicate', label: t('duplicate') },
+        { key: 'del', label: t('del'), danger: true }
+      ]
+  const onCtxMenu: MenuProps['onClick'] = ({ key: k, domEvent }) => {
+    domEvent.stopPropagation()
+    if (ctxGroup) groupMenu(k, ctxKey.slice(2))
+    else {
+      const b = get().bookmarks.find(x => x.id === ctxKey)
+      if (b) bookmarkMenu(k, b)
     }
-    return (
-      <Dropdown menu={{ items, onClick }} trigger={['contextMenu']}>
-        <span>{node.title as React.ReactNode}</span>
-      </Dropdown>
-    )
   }
+  const titleRender = (node: TreeDataNode) => <span data-ctx={String(node.key)}>{node.title as React.ReactNode}</span>
 
   const allowDrop: TreeProps['allowDrop'] = ({ dragNode, dropNode, dropPosition }) => {
     const dragKey = String(dragNode.key)
@@ -203,28 +204,40 @@ export default function BookmarkTree ({ onClickBookmark, onClickGroup, selectedI
   return (
     <div className='bookmark-tree'>
       <Input ref={searchRef} className='panel-search' prefix={<SearchOutlined />} allowClear aria-label={t('search')} placeholder={t('search')} value={q} onChange={e => setQ(e.target.value)} />
-      <Tree
-        blockNode
-        showIcon
-        draggable={{ icon: false }}
-        allowDrop={allowDrop}
-        treeData={treeData}
-        // Include nested folders so matches are visible at every depth.
-        expandedKeys={keyword ? groups.map(g => groupKey(g.id)) : expanded}
-        onExpand={keys => { if (!keyword) setExpanded(keys) }}
-        selectedKeys={selectedId ? [selectedId] : []}
-        titleRender={titleRender}
-        onDrop={onDrop}
-        onSelect={(_, { node }) => {
-          const key = String(node.key)
-          if (key.startsWith('g:')) {
-            const g = groups.find(x => groupKey(x.id) === key)
-            if (g) onClickGroup?.(g)
-            if (!keyword) setExpanded(keys => keys.includes(key) ? keys.filter(x => x !== key) : [...keys, key])
-          } else if (!dbl) pick(key)
-        }}
-        onDoubleClick={(_, node) => { if (dbl) pick(String(node.key)) }}
-      />
+      <Dropdown menu={{ items: ctxItems, onClick: onCtxMenu }} trigger={['contextMenu']}>
+        <div
+          className='bookmark-tree-body'
+          onContextMenuCapture={e => {
+            const key = (e.target as HTMLElement).closest('[data-ctx]')?.getAttribute('data-ctx')
+            // empty space: no menu
+            if (!key) { e.preventDefault(); e.stopPropagation(); return }
+            setCtxKey(key)
+          }}
+        >
+          <Tree
+            blockNode
+            showIcon
+            draggable={{ icon: false }}
+            allowDrop={allowDrop}
+            treeData={treeData}
+            // Include nested folders so matches are visible at every depth.
+            expandedKeys={keyword ? groups.map(g => groupKey(g.id)) : expanded}
+            onExpand={keys => { if (!keyword) setExpanded(keys) }}
+            selectedKeys={selectedId ? [selectedId] : []}
+            titleRender={titleRender}
+            onDrop={onDrop}
+            onSelect={(_, { node }) => {
+              const key = String(node.key)
+              if (key.startsWith('g:')) {
+                const g = groups.find(x => groupKey(x.id) === key)
+                if (g) onClickGroup?.(g)
+                if (!keyword) setExpanded(keys => keys.includes(key) ? keys.filter(x => x !== key) : [...keys, key])
+              } else if (!dbl) pick(key)
+            }}
+            onDoubleClick={(_, node) => { if (dbl) pick(String(node.key)) }}
+          />
+        </div>
+      </Dropdown>
     </div>
   )
 }
