@@ -917,6 +917,9 @@ button.footer-btn:focus-visible { outline: 2px solid var(--primary); outline-off
   position: absolute; left: var(--sidebar-width); right: 0; top: 0; bottom: var(--footer-height); z-index: 150;
   display: flex; flex-direction: column; background: var(--main);
   container: settings / inline-size;
+  /* the panel widths are set on .app and change on every drag frame; pinning them
+     here stops the change from restyling the ~5k pre-rendered settings nodes (25ms -> 4ms) */
+  --panel-width: 0px; --right-panel-width: 0px;
 }
 .setting-wrap { flex-direction: row; }
 /* left rail: settings pages and data kinds */
