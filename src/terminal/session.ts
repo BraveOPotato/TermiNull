@@ -198,6 +198,15 @@ export class TerminalSession {
     }
     box.addEventListener('wheel', onWheel, { capture: true, passive: false })
     this.cleanup.push(() => box.removeEventListener('wheel', onWheel, true))
+    // middle click: copy the selection and paste it (clipboard when none); a mouse-tracking app gets it unless shift is held
+    const onMiddle = (e: MouseEvent) => {
+      if (e.button !== 1 || (term.modes.mouseTrackingMode !== 'none' && !e.shiftKey)) return
+      e.preventDefault()
+      e.stopPropagation()
+      if (term.hasSelection()) { this.copy(); this.pasteSelected(); term.focus() } else this.paste()
+    }
+    box.addEventListener('mousedown', onMiddle, true)
+    this.cleanup.push(() => box.removeEventListener('mousedown', onMiddle, true))
     const ob = new ResizeObserver(() => { if (box.offsetParent) requestAnimationFrame(this.refit) })
     ob.observe(box)
     this.cleanup.push(() => ob.disconnect())
