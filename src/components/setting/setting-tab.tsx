@@ -8,7 +8,6 @@ import { AutoComplete, Button, Form, Input, InputNumber, Popconfirm, Segmented, 
 import { SearchOutlined } from '@ant-design/icons'
 import { ActionsSlot, EditorActions } from './list-editor'
 import * as api from '../../api'
-import classnames from 'classnames'
 import { languages, t } from '../../common/i18n'
 import { isMac, terminalTypes } from '../../common/constants'
 import defaultSetting from '../../common/default-setting'
@@ -62,7 +61,7 @@ const common: Group[] = [
     rows: [
       { key: 'theme', label: 'applicationTheme', extra: 'Applies to the UI and the terminal.', options: () => allThemes().map(x => ({ label: x.name, value: x.id })) },
       { key: 'language', options: () => languages.map(l => ({ label: l.name, value: l.id })) },
-      { key: 'leftSideBarIcons', options: opt(['newBookmark', 'bookmarks', 'quickConnect', 'terminalThemes', 'setting']) },
+      { key: 'leftSideBarIcons', options: opt(['newBookmark', 'bookmarks', 'quickConnect', 'setting']) },
       { key: 'zoom', min: 0.5, max: 8, step: 0.1 },
       { key: 'opacity', min: 0.1, max: 1, step: 0.05, extra: 'Restart the app the first time you set opacity below 1.' },
       'useSystemTitleBar', 'screenReaderMode'
@@ -293,21 +292,13 @@ function Page ({ groups, config }: { groups: Group[], config: Config }) {
   )
 }
 
-export default function SettingTab ({ itemId, onSelect }: { itemId: string, onSelect: (id: string) => void }) {
+export default function SettingTab ({ itemId }: { itemId: string }) {
   const config = useStore(s => s.config)
   const key = itemId || 'common'
   // the page's search / jump / view switch render in the sticky title row
   const [slot, setSlot] = useState<HTMLElement | null>(null)
-  const items = ['common', 'settingSync', 'terminal', 'shortcuts', 'password']
   return (
     <div className='setting-row'>
-      <div className='setting-col-left setting-col-left-narrow'>
-        <div className='item-list'>
-          {items.map(k => (
-            <button key={k} type='button' className={classnames('item-list-unit', { active: k === key })} aria-pressed={k === key} onClick={() => onSelect(k)}>{t(k)}</button>
-          ))}
-        </div>
-      </div>
       <div className='setting-col-right setting-preferences'>
         <div className='form-head'>
           <h3 className='setting-pane-title'>{t(key)}</h3>

@@ -98,5 +98,5 @@ export default {
   zoom: 1,
   opacity: 1,
   debug: false,
-  leftSideBarIcons: ['newBookmark', 'bookmarks', 'quickConnect', 'terminalThemes', 'setting']
+  leftSideBarIcons: ['newBookmark', 'bookmarks', 'quickConnect', 'setting']
 }

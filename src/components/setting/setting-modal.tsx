@@ -6,7 +6,7 @@
  */
 import { memo, useEffect, useState } from 'react'
 import KeepAlive from '../common/keep-alive'
-import { Button, Tabs } from 'antd'
+import { Button } from 'antd'
 import { CloseOutlined, PlusOutlined } from '@ant-design/icons'
 import classnames from 'classnames'
 import { t } from '../../common/i18n'
@@ -61,7 +61,11 @@ const tabKeys = Object.keys(panes) as Tab[]
 type PaneProps = { itemId: string, onSelect: (id: string) => void }
 const memoPanes = Object.fromEntries(tabKeys.map(k => [k, memo(panes[k] as React.FC<PaneProps>)])) as Record<string, React.FC<PaneProps>>
 const onSelect = (id: string) => set({ setting: { ...get().setting, open: true, itemId: id, groupId: undefined } })
-const items = () => tabKeys.map(k => ({ key: k, label: t(k) }))
+/** the settings rail: preferences pages (tab 'setting', page in itemId), then the data kinds */
+const nav: [Tab, string][] = [
+  ...['common', 'settingSync', 'terminal', 'shortcuts', 'password'].map(p => ['setting', p] as [Tab, string]),
+  ...(['bookmarks', 'terminalThemes', 'quickCommands', 'profiles', 'triggers', 'widgets'] as Tab[]).map(k => [k, ''] as [Tab, string])
+]
 /** matches the .setting-wrap.closing animation in app.css */
 const closeMs = 160
 /** the panes the rail opens first */
@@ -87,14 +91,24 @@ export default function SettingModal () {
   if (!open && !shown && !stage) return null
   return (
     <KeepAlive show={open || shown} warm={warm} offscreen className={classnames('setting-wrap', { closing: !open })} onKeyDown={e => { if (e.key === 'Escape') closeSetting() }}>
-      <div className='setting-header'>
-        <Tabs activeKey={tab} items={items()} onChange={k => set({ setting: { open: true, tab: k as Tab, itemId: '' } })} />
-        <Button className='setting-close' type='text' icon={<CloseOutlined />} aria-label={t('close')} title={t('close')} onClick={closeSetting} />
-      </div>
+      <nav className='setting-nav' aria-label={t('setting')}>
+        <div className='setting-nav-head'>
+          <h2 className='setting-nav-title'>{t('setting')}</h2>
+          <Button type='text' size='small' icon={<CloseOutlined />} aria-label={t('close')} title={t('close')} onClick={closeSetting} />
+        </div>
+        {nav.map(([k, page]) => {
+          const active = k === tab && (k !== 'setting' || (itemId || 'common') === page)
+          return (
+            <button key={page || k} type='button' data-group-start={k === 'bookmarks' || undefined} className={classnames('item-list-unit', { active })} aria-pressed={active} onClick={() => set({ setting: { open: true, tab: k, itemId: page } })}>
+              {t(page || k)}
+            </button>
+          )
+        })}
+      </nav>
       <div className='setting-body'>
         {tabKeys.map(k => {
           const Pane = memoPanes[k]
-          // a pane is entered with no item selected (see onChange above), so that is what it keeps ready
+          // a pane is entered with no item selected (see the rail above), so that is what it keeps ready
           return (
             <KeepAlive key={k} show={k === tab} warm={stage >= 3 + warmOrder.indexOf(k)} className='setting-pane'>
               <Pane itemId={k === tab ? itemId : ''} onSelect={onSelect} />

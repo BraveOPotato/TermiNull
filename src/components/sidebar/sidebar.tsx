@@ -5,7 +5,7 @@
 import { useRef, useState } from 'react'
 import { Badge, Popover, Tooltip } from 'antd'
 import {
-  BgColorsOutlined, BookOutlined, HistoryOutlined, PlusCircleOutlined,
+  BookOutlined, HistoryOutlined, PlusCircleOutlined,
   SettingOutlined, SwapOutlined, LinkOutlined
 } from '@ant-design/icons'
 import classnames from 'classnames'
@@ -96,11 +96,6 @@ export default function Sidebar ({ width, minWidth, maxWidth, onResize }: {
       <Popover key='quickConnect' trigger='click' placement='right' afterOpenChange={setQuickConnectVisible} content={<QuickConnectInput active={quickConnectVisible} />}>
         <button type='button' className='control-icon-wrap' title={t('quickConnect')} aria-label={t('quickConnect')}><LinkOutlined className='font20 control-icon' /></button>
       </Popover>
-    ),
-    terminalThemes: (
-      <Icon key='terminalThemes' title={t('terminalThemes')} active={setting.open && setting.tab === 'terminalThemes'} onClick={() => toggleSetting('terminalThemes')}>
-        <BgColorsOutlined className='font20 control-icon' />
-      </Icon>
     ),
     setting: (
       <Icon key='setting' title={t('setting')} active={setting.open && setting.tab === 'setting'} onClick={() => toggleSetting('setting')}>
