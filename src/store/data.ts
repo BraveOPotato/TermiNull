@@ -3,7 +3,7 @@
  * behaving the same (electerm's store/item.js does the same thing).
  */
 import { flushSync } from 'react-dom'
-import { applyUiTheme, builtinThemes, defaultThemeId, itermThemes, withViewTransition } from '../common/themes'
+import { applyUiTheme, builtinThemes, defaultThemeId, itermThemes, loadItermThemes, withViewTransition } from '../common/themes'
 import { defaultBookmarkGroupId, maxHistory } from '../common/constants'
 import { applyInherited, folderDefaults } from '../common/inherit'
 import defaultSetting from '../common/default-setting'
@@ -37,7 +37,7 @@ export async function loadAll () {
     api.db.find<State['transferHistory'][number]>('transferHistory')
   ])
   const config = { ...defaultSetting, ...saved } as Config
-  setLanguage(config.language)
+  await Promise.all([setLanguage(config.language), config.theme?.startsWith('iterm:') && loadItermThemes()])
   set({ appInfo, config, bookmarks, bookmarkGroups, terminalThemes, quickCommands, profiles, history, terminalCommandHistory, triggers, workspaces, addressBookmarks, transferHistory, addressBookmarksLocal: localJson('local-addr-bookmark', []) })
   ensureDefaultGroup()
   applyUiTheme(currentTheme().uiThemeConfig)
@@ -72,9 +72,11 @@ export function replaceItems<C extends Coll> (c: C, list: Item<C>[]) {
 // ---------- config ----------
 
 export async function updateConfig (patch: Partial<Config>) {
+  // the new language's strings / theme pack must be there before anything re-renders with them
+  if (patch.language) await setLanguage(patch.language)
+  if (patch.theme?.startsWith('iterm:')) await loadItermThemes()
   const apply = () => {
     set({ config: { ...get().config, ...patch } })
-    if (patch.language) setLanguage(patch.language)
     if (patch.theme) applyUiTheme(currentTheme().uiThemeConfig)
   }
   // a new theme is revealed with a view transition; React must commit inside it

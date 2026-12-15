@@ -4,3 +4,4 @@ declare module '@electerm/electerm-themes' {
   export default themes
 }
 declare module '@electerm/electerm-locales'
+declare module '@electerm/electerm-locales/esm/*'

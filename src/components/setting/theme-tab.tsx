@@ -4,7 +4,7 @@ import { Button, ColorPicker, Form, Input, Space, Tag, Tooltip, message } from '
 import { CheckCircleFilled } from '@ant-design/icons'
 import { t } from '../../common/i18n'
 import { uid } from '../../common/uid'
-import { builtinThemes, convertTheme, isColorDark, itermThemes, themeConfigKeys, themeToText, uiThemeConfigKeys } from '../../common/themes'
+import { builtinThemes, convertTheme, isColorDark, itermThemes, loadItermThemes, themeConfigKeys, themeToText, uiThemeConfigKeys } from '../../common/themes'
 import { useStore } from '../../store'
 import { addItem, delTheme, editItem, findTheme, setTheme } from '../../store/data'
 import ListEditor, { EditorActions } from './list-editor'
@@ -172,7 +172,9 @@ function ThemeForm ({ theme, onSaved }: { theme?: TerminalTheme, onSaved: (id: s
 export default function ThemeTab ({ itemId, onSelect }: { itemId: string, onSelect: (id: string) => void }) {
   const user = useStore(s => s.terminalThemes)
   const current = useStore(s => s.config.theme)
-  const items = useMemo(() => [...builtinThemes, ...user, ...itermThemes()], [user])
+  const [iterm, setIterm] = useState(itermThemes)
+  useEffect(() => { loadItermThemes().then(setIterm) }, [])
+  const items = useMemo(() => [...builtinThemes, ...user, ...iterm], [user, iterm])
   return (
     <ListEditor
       items={items}

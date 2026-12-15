@@ -1,20 +1,33 @@
 /**
  * Translations come straight from electerm's own locale pack, so every UI
  * string matches electerm. Missing keys fall back to the key itself.
+ * English is built in; another language is its own chunk, loaded when picked
+ * (the whole pack is ~320 KB of startup parse otherwise).
  */
-import * as locales from '@electerm/electerm-locales'
+import { en_us as enUs } from '@electerm/electerm-locales/esm/en_us'
 
 type Locale = { lang: Record<string, string>, name: string }
-const all = locales as unknown as Record<string, Locale>
+const en = (enUs as Locale).lang
+const packs: Record<string, (() => Promise<Record<string, Locale>>) | undefined> =
+  import.meta.glob<Record<string, Locale>>('/node_modules/@electerm/electerm-locales/dist/esm/*_*.mjs')
 
-export const languages = Object.keys(all)
-  .filter(k => k !== 'default')
-  .map(id => ({ id, name: all[id].name }))
+/** the pack's language names (each file's `name`) */
+const names: Record<string, string> = {
+  en_us: 'English', zh_cn: '简体中文', zh_tw: '繁體中文', es_es: 'Español', fr_fr: 'Français', ar_ar: 'العربية',
+  pt_br: 'Português do Brasil', ru_ru: 'Русский', id_id: 'Bahasa Indonesia', de_de: 'Deutsch', ja_jp: '日本語',
+  tr_tr: 'Türkçe', ko_kr: '한국어', pl_pl: 'Polski', hu_hu: 'Magyar', uk_ua: 'Українська'
+}
+export const languages = Object.entries(names).map(([id, name]) => ({ id, name }))
 
-let lang: Record<string, string> = all.en_us.lang
+let lang: Record<string, string> = en
+let wanted = ''
 
-export function setLanguage (id: string) {
-  lang = (all[id] || all.en_us).lang
+/** resolves once the language is in use (unknown ids fall back to English) */
+export async function setLanguage (id: string) {
+  wanted = id
+  const load = packs[`/node_modules/@electerm/electerm-locales/dist/esm/${id}.mjs`]
+  const next = load && id !== 'en_us' ? ((await load())[id]?.lang ?? en) : en
+  if (wanted === id) lang = next // a later pick wins even if it loaded first
 }
 
 /** English for keys electerm's pack doesn't have (new in this port). */
@@ -251,6 +264,6 @@ const enPolish: Record<string, string> = {
 }
 
 export function t (key: string): string {
-  const v = (lang === all.en_us.lang && enPolish[key]) || lang[key] || all.en_us.lang[key] || extra[key]
+  const v = (lang === en && enPolish[key]) || lang[key] || en[key] || extra[key]
   return v ? cap(v) : key
 }

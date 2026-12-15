@@ -1,9 +1,9 @@
 /**
  * Terminal + UI themes. A theme = xterm colors (`themeConfig`) + app chrome
  * colors (`uiThemeConfig`, applied as CSS variables). Built-ins are ported from
- * electerm; the ~300 iTerm themes come from @electerm/electerm-themes.
+ * electerm; the ~300 iTerm themes come from @electerm/electerm-themes, a
+ * chunk of its own loaded on demand (loadItermThemes).
  */
-import itermThemeTexts from '@electerm/electerm-themes'
 import type { TerminalTheme } from '../types'
 
 export const defaultThemeId = 'default'
@@ -138,12 +138,17 @@ export function themeToText (t: Omit<TerminalTheme, 'id'>) {
   ].join('\n')
 }
 
-let itermCache: TerminalTheme[] | null = null
-export function itermThemes (): TerminalTheme[] {
-  itermCache ??= (itermThemeTexts as string[]).map(txt => {
-    const th = convertTheme(txt)
-    return { ...th, id: 'iterm:' + th.name, readonly: true }
-  })
+let itermCache: TerminalTheme[] = []
+/** the iTerm themes once loaded, else none */
+export const itermThemes = () => itermCache
+export async function loadItermThemes () {
+  if (!itermCache.length) {
+    const texts = (await import('@electerm/electerm-themes')).default as string[]
+    itermCache = texts.map(txt => {
+      const th = convertTheme(txt)
+      return { ...th, id: 'iterm:' + th.name, readonly: true }
+    })
+  }
   return itermCache
 }
 
