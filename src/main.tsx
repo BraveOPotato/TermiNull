@@ -14,6 +14,7 @@ import { startAutoSync } from './store/sync'
 import * as api from './api'
 import Login from './components/auth/login'
 import { loadWorkspace } from './store/workspace'
+import { terminals } from './components/terminal/registry'
 
 const lastTabsKey = 'last-tabs'
 
@@ -59,8 +60,8 @@ async function boot () {
   restoreOrDefaultTabs()
   initLaunch()
   startAutoSync()
-  // scripted UI checks in dev builds
-  if (import.meta.env.DEV) Object.assign(window, { __app: { store: useStore, tabs } })
+  // scripted UI checks in dev builds; VITE_PERF=1 vite build exposes it for timing a production bundle
+  if (import.meta.env.DEV || import.meta.env.VITE_PERF) Object.assign(window, { __app: { store: useStore, tabs, api, terminals } })
   createRoot(document.getElementById('container')!).render(<App />)
 }
 
