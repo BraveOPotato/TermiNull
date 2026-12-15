@@ -54,7 +54,7 @@ fn main() {
             dev_eval(app);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(gate_while_locked(tauri::generate_handler![
             app_info,
             commands::set_debug,
             commands::local_info,
@@ -109,9 +109,28 @@ fn main() {
             log_append,
             transfer_start,
             transfer_cancel,
-        ])
+        ]))
         .run(tauri::generate_context!())
         .expect("error while running TermiNull");
+}
+
+/// Commands the login screen needs; everything else waits for the login password.
+const OPEN_WHILE_LOCKED: &[&str] = &["auth_state", "auth_unlock"];
+
+/// The app lock, in one place: while a login password is set and not entered,
+/// every app command but the login screen's is refused (plugin commands such
+/// as the window controls don't pass through here).
+fn gate_while_locked<R: tauri::Runtime>(
+    handler: impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static,
+) -> impl Fn(tauri::ipc::Invoke<R>) -> bool + Send + Sync + 'static {
+    move |invoke| {
+        let open = OPEN_WHILE_LOCKED.contains(&invoke.message.command());
+        if !open && !invoke.message.webview().state::<AppState>().is_unlocked() {
+            invoke.resolver.reject("locked");
+            return true;
+        }
+        handler(invoke)
+    }
 }
 
 /// Bring the window forward and let the UI turn argv into a tab (see command-line.ts).

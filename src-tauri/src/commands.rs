@@ -1,6 +1,7 @@
-//! IPC surface. Every command is a thin adapter over `electerm_core`; no logic
-//! lives here beyond argument plumbing. Grouped by domain, mirrored 1:1 by
-//! `src/api/*.ts` on the frontend.
+//! IPC surface. Commands adapt `electerm_core` to the webview: argument
+//! plumbing, plus the per-tab file systems, transfers and pending prompts.
+//! Grouped by domain, mirrored by `src/api.ts`. The app lock is checked once
+//! for every command, in main.rs (`gate_while_locked`).
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -32,13 +33,8 @@ pub struct AppState {
 
 impl AppState {
     /// data, sessions and files stay closed until the login password is entered
-    fn check(&self) -> Result<()> {
-        if self.unlocked.load(Ordering::SeqCst) { Ok(()) } else { Err(Error::msg("locked")) }
-    }
-
-    fn db(&self) -> Result<&Db> {
-        self.check()?;
-        Ok(&self.db)
+    pub fn is_unlocked(&self) -> bool {
+        self.unlocked.load(Ordering::SeqCst)
     }
 }
 
@@ -73,7 +69,6 @@ pub fn auth_unlock(st: St, password: String) -> bool {
 /// set or ('' ) remove the login password; only while unlocked
 #[tauri::command(async)]
 pub fn auth_set_password(st: St, password: String) -> Result<()> {
-    st.check()?;
     st.login.set(&password)
 }
 
@@ -143,20 +138,17 @@ pub fn generate_ssh_key(options: electerm_core::keygen::KeygenOptions) -> Result
 // ---------- settings sync ----------
 
 #[tauri::command]
-pub async fn sync_test(st: St<'_>, req: electerm_core::sync::Request) -> Result<()> {
-    st.check()?;
+pub async fn sync_test(req: electerm_core::sync::Request) -> Result<()> {
     electerm_core::sync::test(&req).await
 }
 
 #[tauri::command]
-pub async fn sync_download(st: St<'_>, req: electerm_core::sync::Request, names: Vec<String>) -> Result<electerm_core::sync::Remote> {
-    st.check()?;
+pub async fn sync_download(req: electerm_core::sync::Request, names: Vec<String>) -> Result<electerm_core::sync::Remote> {
     electerm_core::sync::download(&req, &names).await
 }
 
 #[tauri::command]
-pub async fn sync_upload(st: St<'_>, req: electerm_core::sync::Request, files: std::collections::BTreeMap<String, String>) -> Result<()> {
-    st.check()?;
+pub async fn sync_upload(req: electerm_core::sync::Request, files: std::collections::BTreeMap<String, String>) -> Result<()> {
     electerm_core::sync::upload(&req, &files).await
 }
 
@@ -205,37 +197,37 @@ pub async fn local_info(shell: String) -> electerm_core::local_info::LocalInfo {
 
 #[tauri::command]
 pub fn db_find(st: St, collection: String) -> Result<Vec<Value>> {
-    st.db()?.find(&collection)
+    st.db.find(&collection)
 }
 
 #[tauri::command]
 pub fn db_upsert(st: St, collection: String, docs: Vec<Value>) -> Result<()> {
-    st.db()?.upsert(&collection, docs)
+    st.db.upsert(&collection, docs)
 }
 
 #[tauri::command]
 pub fn db_update(st: St, collection: String, id: String, patch: Map<String, Value>) -> Result<()> {
-    st.db()?.update(&collection, &id, patch)
+    st.db.update(&collection, &id, patch)
 }
 
 #[tauri::command]
 pub fn db_remove(st: St, collection: String, ids: Vec<String>) -> Result<()> {
-    st.db()?.remove(&collection, &ids)
+    st.db.remove(&collection, &ids)
 }
 
 #[tauri::command]
 pub fn db_replace(st: St, collection: String, docs: Vec<Value>) -> Result<()> {
-    st.db()?.replace_all(&collection, docs)
+    st.db.replace_all(&collection, docs)
 }
 
 #[tauri::command]
 pub fn config_get(st: St) -> Result<Map<String, Value>> {
-    st.db()?.get_config()
+    st.db.get_config()
 }
 
 #[tauri::command]
 pub fn config_save(st: St, patch: Map<String, Value>) -> Result<Map<String, Value>> {
-    st.db()?.save_config(patch)
+    st.db.save_config(patch)
 }
 
 // ---------- sessions ----------
@@ -261,7 +253,6 @@ pub async fn session_start(
     on_prompt: Channel<PromptEvent>,
     on_transfer: Channel<TransferEvent>,
 ) -> Result<()> {
-    st.check()?;
     let pending = st.prompts.clone();
     let prompter: Prompter = Arc::new(move |options| {
         let (tx, rx) = tokio::sync::oneshot::channel();
@@ -399,7 +390,6 @@ pub fn ssh_config_hosts() -> Vec<electerm_core::ssh_config::SshConfigHost> {
 
 /// "local" or the id of an ssh session with an open sftp channel.
 fn fs(st: &AppState, fs_id: &str) -> Result<Fs> {
-    st.check()?;
     if fs_id == "local" {
         return Ok(Fs::Local);
     }
@@ -409,7 +399,6 @@ fn fs(st: &AppState, fs_id: &str) -> Result<Fs> {
 /// Run a command on an ssh session's connection (separate exec channel); stdout.
 #[tauri::command]
 pub async fn ssh_exec(st: St<'_>, id: String, cmd: String, timeout_ms: Option<u64>) -> Result<electerm_core::ssh::ExecOutput> {
-    st.check()?;
     let conn = st.sessions.ssh_conn(&id).ok_or_else(|| Error::msg("SSH session disconnected"))?;
     let timeout = std::time::Duration::from_millis(timeout_ms.unwrap_or(30_000));
     conn.exec(&cmd, timeout).await
@@ -439,7 +428,6 @@ pub async fn ssh_tunnel(
 /// an ftp tab's file system (no terminal); `id` is the tab id
 #[tauri::command]
 pub async fn ftp_open(st: St<'_>, id: String, options: electerm_core::ftp::FtpOptions) -> Result<String> {
-    st.check()?;
     let f = Fs::Ftp(Arc::new(electerm_core::ftp::Ftp::open(options).await?));
     let home = f.home().await?;
     st.sftps.lock().unwrap().insert(id, f);
