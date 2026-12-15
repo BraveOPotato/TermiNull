@@ -67,7 +67,7 @@ const nav: [Tab, string][] = [
   ...(['bookmarks', 'terminalThemes', 'quickCommands', 'profiles', 'triggers', 'widgets'] as Tab[]).map(k => [k, ''] as [Tab, string])
 ]
 /** matches the .setting-wrap.closing animation in app.css */
-const closeMs = 160
+const closeMs = 110
 /** the panes the rail opens first */
 const warmOrder: Tab[] = ['setting', 'bookmarks', 'terminalThemes', 'quickCommands', 'profiles', 'triggers', 'widgets']
 
